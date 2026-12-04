@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="430" font-family="monospace" font-size="12">
+<rect width="920" height="430" fill="#f6f8fa"/>
+<rect x="20" y="20" width="880" height="390" rx="8" fill="#ffffff" stroke="#d0d7de"/>
+<rect x="20" y="20" width="880" height="34" fill="#f6f8fa" stroke="#d0d7de"/>
+<rect x="34" y="30" width="560" height="18" rx="4" fill="#ffffff" stroke="#d0d7de"/>
+<text x="42" y="43" fill="#24292f" font-size="11">https://CONTOH-JANGAN-DIPAKAI.example/page</text>
+<text x="650" y="43" fill="#57606a" font-size="11">jam sistem 2026-12-05 14:21 WIB</text>
+<text x="34" y="80" fill="#cf222e" font-size="14" font-weight="bold">JUDOL PAGE — bukti (contoh struktur, bukan situs nyata)</text>
+<text x="34" y="104" fill="#24292f">URL bar terlihat + jam sistem terlihat pada gambar; tidak diedit; tidak ada overlay</text>
+<rect x="34" y="120" width="852" height="150" fill="#f0f3f6" stroke="#d0d7de"/>
+<text x="48" y="145" fill="#24292f">[isi halaman nyata] kata kunci / RTP / deposit / WD / pasaran ...</text>
+<text x="48" y="167" fill="#24292f">[screenshot penuh/full-page] tidak potong bukti; simpan raw + viewport 1440x900</text>
+<text x="48" y="189" fill="#24292f">[simpan PNG + JSON meta] {url, final_url, taken_at WIB, viewport, status, sha256}</text>
+<text x="48" y="211" fill="#24292f">[halaman deposit] instrumen publik terpampang; tidak perlu login; jangan data pribadi sensitif</text>
+<text x="48" y="233" fill="#24292f">[link-alternatif] ≥2 mirror untuk LINK_ALT; jangan pakai screenshot pencarian Google</text>
+<text x="34" y="300" fill="#57606a" font-size="11">Aturan: GET read-only; tidak login; tidak klik mengubah; tidak edit DOM; tidak overlay; tidak screenshot pencarian;</text>
+<text x="34" y="320" fill="#57606a" font-size="11">tidak screenshot sama untuk domain berbeda; simpan arsip raw (urlscan permalink); reproducible oleh panitia.</text>
+<text x="34" y="345" fill="#cf222e" font-size="11" font-weight="bold">CONTOH STRUKTUR SAJA — tidak ada data pribadi/tiket/PAY_* nyata di gambar ini.</text>
+<text x="34" y="368" fill="#57606a" font-size="11">EVID_BASIC butuh screenshot nyata; kalau tak ada, jangan klaim. Kit VPS-DEPLOY-KIT pun menonaktifkan auto screenshot.</text>
+</svg>

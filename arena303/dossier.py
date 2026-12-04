@@ -239,8 +239,9 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
     story.append(_P(
         "Seluruh bukti diambil langsung dari halaman publik apa adanya. Tidak ada elemen DOM yang "
         "dimodifikasi. Screenshot, bila ada, tidak diedit. Data pribadi yang tercantum hanya yang "
-        "memang terpampang publik pada halaman deposit. DeepSeek Uncensored via Netra dipakai untuk "
-        "klasifikasi dan peringkasan; setiap klaim diverifikasi ulang terhadap respons HTTP mentah.", st["body"]))
+        "memang terpampang publik pada halaman deposit. Setiap klaim diverifikasi ulang terhadap respons HTTP mentah. "
+        + ("DeepSeek Uncensored via Netra dipakai (tercatat `ai_used`)." if di.ai_used
+           else "Tidak ada bukti pemakaian Netra/AI pada dossier ini; `ai_used` kosong."), st["body"]))
 
     # 2. claims json
     story.append(_P("1. Blok klaim terstruktur (claims.json)", st["h2"], "claims"))
@@ -271,7 +272,7 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
     story.append(_P("Elemen judi daring yang terverifikasi", st["h3"]))
     story.append(_P("Kata kunci yang muncul pada halaman: " +
                     ", ".join(c["judol_terms"][:20]) if c["judol_terms"] else
-                    "Kata kunci tidak terekstrak otomatis; verifikasi manual pada halaman utama.", st["body"]))
+                    "Kata kunci tidak terekstrak otomatis; verifikasi manual pada halaman utama.", st["body"], "keyword"))
 
     # 4. cluster
     story.append(_P("3. Klaster operator dan sinyal", st["h2"], "cluster"))
@@ -351,7 +352,7 @@ def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
     c = di.cluster
     available: dict[str, str] = {
         "EVID_ACTIVE": "active",
-        "EVID_KEYWORD": "active" if c["judol_terms"] else "active",
+        "EVID_KEYWORD": "keyword",
         "EVID_FINGERPRINT": "cluster",
         "KLASTER_SIG1": "cluster",
     }
@@ -361,7 +362,7 @@ def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
         available["KLASTER_3"] = "cluster"
     if c["size"] >= 10:
         available["KLASTER_10"] = "cluster"
-    if c["hosts"]:
+    if len(c["hosts"]) >= 3 or (c.get("mirrors") or []):
         available["LINK_ALT"] = "cluster"
     pays = c["payments"]
     if pays.get("banks"):

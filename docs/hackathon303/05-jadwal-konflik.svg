@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="360" font-family="monospace" font-size="12">
+<rect width="920" height="360" fill="#0d1117"/>
+<text x="20" y="26" fill="#58a6ff" font-size="15" font-weight="bold">Jadwal — konflik sumber; verifikasi panitia + WA + dashboard + date</text>
+<rect x="20" y="45" width="880" height="120" rx="8" fill="#161b22" stroke="#30363d"/>
+<text x="34" y="68" fill="#c9d1d9" font-weight="bold">SUMBER</text>
+<text x="34" y="92" fill="#c9d1d9">Handbook v1.0 resmi: 5 Des 00.00 – 6 Des 00.00 WIB (24h); batas 6 Des 00.00 WIB</text>
+<text x="34" y="112" fill="#f85149">Deck revisi: 5 Des malam 00.01 vs 6 Des 00.01; tutup 23.59; tidak konsisten; handbook menang; tanya panitia</text>
+<text x="34" y="132" fill="#c9d1d9">kit arsip: verifikasi ulang waktu; AI window; jam sistem; tidak auto-submit</text>
+<text x="34" y="150" fill="#3fb950">koreksi kamu: besok/24h prioritas kamu; tapi tidak mengalahkan panitia + `date` + dashboard + WA</text>
+<rect x="20" y="180" width="880" height="150" rx="8" fill="#0d1b2a" stroke="#1f6feb"/>
+<text x="34" y="204" fill="#58a6ff" font-weight="bold">AMAN</text>
+<text x="34" y="228" fill="#c9d1d9">jangan submit sebelum pembukaan resmi; batas = penutupan resmi; `found_at` ≤24 jam; jeda 5 menit; kuota 60</text>
+<text x="34" y="248" fill="#c9d1d9">API key Netra saat pembukaan; batas panitia; 30 RPM; `ai_used` bukti; satu pemanggil</text>
+<text x="34" y="268" fill="#c9d1d9">cek `date -u` + `TZ=Asia/Jakarta date` + `systemctl list-timers` + `journalctl` + backup + `PRAGMA integrity_check`</text>
+<text x="34" y="292" fill="#f85149">SISTEM NYATA SAAT CEK: varian WIB/UTC bisa membingungkan; day0-start/day0-end timer ada; tetap konfirmasi panitia</text>
+<text x="34" y="316" fill="#8b949e">tidak auto-submit; tidak klaim pasti; handbook v1.0 + panitia menang</text>
+</svg>

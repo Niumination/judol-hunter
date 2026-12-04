@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="400" font-family="monospace" font-size="12">
+<rect width="920" height="400" fill="#0d1117"/>
+<text x="20" y="26" fill="#58a6ff" font-size="15" font-weight="bold">Verifikasi klaster — sinyal independen (≥2 kelas + ≥1 kuat)</text>
+<text x="20" y="48" fill="#8b949e">kandidat dari arena303 = DRAFT; panitia mengecek ulang independensi; sinyal lemah bukan tunggal</text>
+<g transform="translate(40,80)">
+<rect width="200" height="60" rx="8" fill="#0d1b2a" stroke="#1f6feb"/><text x="14" y="36" fill="#c9d1d9">seed domain</text>
+<rect x="240" y="0" width="200" height="60" rx="8" fill="#0d1b2a" stroke="#1f6feb"/><text x="254" y="36" fill="#c9d1d9">mirror / link-alt</text>
+<rect x="480" y="0" width="200" height="60" rx="8" fill="#0d1b2a" stroke="#1f6feb"/><text x="494" y="36" fill="#c9d1d9">masih hidup + ilegal</text>
+</g>
+<g transform="translate(40,180)">
+<rect width="150" height="56" rx="8" fill="#1b1023" stroke="#a371f7"/><text x="14" y="34" fill="#c9d1d9">favicon hash</text>
+<rect x="170" y="0" width="150" height="56" rx="8" fill="#1b1023" stroke="#a371f7"/><text x="184" y="34" fill="#c9d1d9">tracker ID</text>
+<rect x="340" y="0" width="150" height="56" rx="8" fill="#1b1023" stroke="#a371f7"/><text x="354" y="34" fill="#c9d1d9">SAN sertifikat</text>
+<rect x="510" y="0" width="150" height="56" rx="8" fill="#1b1023" stroke="#a371f7"/><text x="524" y="34" fill="#c9d1d9">APK signer</text>
+<rect x="680" y="0" width="150" height="56" rx="8" fill="#3d1b1b" stroke="#f85149"/><text x="694" y="34" fill="#c9d1d9">NS/IP/ASN (lemah)</text>
+</g>
+<rect x="40" y="260" width="840" height="110" rx="8" fill="#161b22" stroke="#30363d"/>
+<text x="54" y="284" fill="#3fb950" font-weight="bold">VERDICT</text>
+<text x="54" y="306" fill="#c9d1d9">KLASTER_SIG2 (≥2 kelas independen) + KLASTER_3 (≥3 domain) + KLASTER_10 (≥10) → setelah manual verify</text>
+<text x="54" y="326" fill="#c9d1d9">NS pair / IP / ASN hanya penguat; platform-default (pages.dev shell, CDN script, shared tracker injector) dibuang</text>
+<text x="54" y="346" fill="#8b949e">subdomain di luar seed = kredit konfirmasi 0,1x (maks 5); farming subdomain [KOREKSI]; tidak ada klaim tanpa bukti</text>
+<text x="54" y="362" fill="#f85149">pages.dev / shared hosting: takedown registrar tidak selalu bisa; seed non-shared lebih kuat untuk ACT_*</text>
+</svg>
