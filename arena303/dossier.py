@@ -69,14 +69,60 @@ CAP = 20
 
 
 def select_claims(available: dict[str, str]) -> dict[str, str]:
-    """available: item_code -> evidence page key. Greedy by points under cap 20."""
+    """available: item_code -> evidence page key. Greedy by points under cap 20,
+    WITH Handbook §6.1 guards (not a score predictor; manual review still needed):
+
+    - unknown item_code dropped (tidak dinilai);
+    - JURI dropped unless >=1 valid AUTO present;
+    - poin-5 dropped unless >=1 valid poin 1-4 present;
+    - ACT_* milestone: single highest ACT_* kept (taken highest, not summed);
+    - tiered order: EVID -> KLASTER -> LINK_ALT -> PAY -> DEEP/ADS/LEGAL -> ACT,
+      so cap-20 doesn't fill with 4xPAY and drop base evidence.
+    """
+    avail = {k: v for k, v in available.items() if k in ITEMS}
+    if not avail:
+        return {}
+    has_auto = any(ITEMS[c][1] == "AUTO" for c in avail)
+    has_low = any(ITEMS[c][0] <= 4 for c in avail)
+    filtered: dict[str, str] = {}
+    for code, page in avail.items():
+        pts, cls, _ = ITEMS[code]
+        if cls == "JURI" and not has_auto:
+            continue
+        if pts == 5 and not has_low:
+            continue
+        filtered[code] = page
+    if not filtered:
+        return {}
+    acts = [c for c in filtered if c.startswith("ACT_")]
+    if len(acts) > 1:
+        rank = {"AUTO": 0, "SEMI": 1, "JURI": 2}
+        acts.sort(key=lambda c: (-ITEMS[c][0], rank.get(ITEMS[c][1], 9)))
+        keep = acts[0]
+        for c in acts[1:]:
+            filtered.pop(c, None)
+    def tier(code: str) -> int:
+        if code.startswith("EVID_"):
+            return 0
+        if code.startswith("KLASTER_"):
+            return 1
+        if code == "LINK_ALT":
+            return 2
+        if code.startswith("PAY_"):
+            return 3
+        if code.startswith(("DEEP_", "ADS_", "LEGAL_")):
+            return 4
+        if code.startswith("ACT_"):
+            return 5
+        return 6
     chosen: dict[str, str] = {}
     total = 0
-    for code in sorted(available, key=lambda c: ITEMS[c][0], reverse=True):
+    cls_rank = {"AUTO": 0, "SEMI": 1, "JURI": 2}
+    for code in sorted(filtered, key=lambda c: (tier(c), -ITEMS[c][0], cls_rank.get(ITEMS[c][1], 9))):
         pts = ITEMS[code][0]
         if total + pts > CAP:
             continue
-        chosen[code] = available[code]
+        chosen[code] = filtered[code]
         total += pts
     return chosen
 
@@ -91,6 +137,8 @@ class DossierInput:
     cluster: dict[str, Any]
     shots_dir: Path | None = None
     actions: list[dict[str, str]] | None = None
+    tools_used: list[str] | None = None
+    ai_used: list[str] | None = None
 
 
 def _styles() -> dict[str, ParagraphStyle]:
@@ -186,6 +234,7 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
         rows.append([code, basis, str(pts), cls, f"Hal. {pg(anchor)}"])
     rows.append(["Total", "Setelah cap 20 poin/klaster", str(min(total, CAP)), "", ""])
     story.append(_table(rows, [30 * mm, 85 * mm, 12 * mm, 16 * mm, 22 * mm], st["small"]))
+    story.append(_P("<b>DRAFT — JANGAN SUBMIT sebelum verifikasi manual per halaman.</b>", st["small"]))
     story.append(_P("Pernyataan integritas", st["h3"]))
     story.append(_P(
         "Seluruh bukti diambil langsung dari halaman publik apa adanya. Tidak ada elemen DOM yang "
@@ -204,8 +253,8 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
         "claims": [{"item_code": k, "evidence_page": int(pg(v)) if pg(v).isdigit() else 0}
                    for k, v in claims.items()],
         "cluster_claim": c["hosts"][:15],
-        "tools_used": ["judol-hunter (asyncio httpx)", "curl", "crt.sh", "favicon mmh3", "DNS/WHOIS"],
-        "ai_used": ["deepseek/deepseek-v4.1-flash:uncensored via api.netra.sh"],
+        "tools_used": di.tools_used or ["judol-hunter", "arena303"],
+        "ai_used": di.ai_used or [],
     }
     story.append(_P(json.dumps(payload, indent=2, ensure_ascii=False)
                     .replace(" ", "&nbsp;").replace("\n", "<br/>"), st["mono"]))
@@ -364,8 +413,8 @@ def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
         "found_at": di.found_at,
         "claims": [{"item_code": k, "evidence_page": anchors.get(v, 0)} for k, v in claims.items()],
         "cluster_claim": c["hosts"][:15],
-        "tools_used": ["judol-hunter (asyncio httpx)", "curl", "crt.sh", "favicon mmh3", "DNS/WHOIS"],
-        "ai_used": ["deepseek/deepseek-v4.1-flash:uncensored via api.netra.sh"],
+        "tools_used": di.tools_used or ["judol-hunter", "arena303"],
+        "ai_used": di.ai_used or [],
     }
     (out_dir / "claims.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     return {"pdf": str(final), "claims": str(out_dir / "claims.json"),

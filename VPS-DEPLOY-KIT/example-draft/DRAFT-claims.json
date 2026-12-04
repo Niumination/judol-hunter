@@ -1,0 +1,15 @@
+{
+  "team": "TIM CONTOH",
+  "submission_id": "DRAFT-SIMULASI",
+  "seed_domain": "example.invalid",
+  "category_claim": "SIMULASI",
+  "found_at": "2026-12-05T00:30:00+07:00",
+  "claims": [
+    {
+      "item_code": "EVID_BASIC",
+      "evidence_page": 2
+    }
+  ],
+  "tools_used": [],
+  "ai_used": []
+}

@@ -1,0 +1,14 @@
+{
+  "evidence": [
+    {
+      "item_code": "EVID_BASIC",
+      "file": "bukti-simulasi.txt",
+      "sha256": "a8034e74a7827aac51f056e0c8b4813b9b08e16b5aadcdd2dfcbe7a263491d19",
+      "page_excerpt": "SIMULASI LOKAL: bukti ilustratif"
+    }
+  ],
+  "tools_used": [],
+  "ai_used": [],
+  "tools_used_log": "",
+  "ai_used_log": ""
+}

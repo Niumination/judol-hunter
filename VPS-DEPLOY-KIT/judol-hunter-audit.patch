@@ -1,0 +1,703 @@
+diff --git a/.env.example b/.env.example
+index d0ef7ba..5d594ae 100644
+--- a/.env.example
++++ b/.env.example
+@@ -13,10 +13,10 @@ DB_PATH=data/hunter.db
+ 
+ # --- AI Classifier (DeepSeek Uncensored via Netra Runtime / OpenAI-compatible) ---
+ # Isi setelah panitia memberikan akses DeepSeek Uncensored / Netra Runtime.
+-# Contoh Netra Runtime: https://api.netraruntime.com/v1
+-AI_API_BASE=https://api.netraruntime.com/v1
++# Contoh Netra Runtime: https://api.netra.sh/v1
++AI_API_BASE=https://api.netra.sh/v1
+ AI_API_KEY=
+-AI_MODEL=deepseek/deepseek-v4.1-flash
++AI_MODEL=deepseek/deepseek-v4.1-flash:uncensored
+ AI_CONCURRENCY=4
+ 
+ # --- Opsional: URLScan.io Free API Key (lebih cepat & kuota besar) ---
+diff --git a/arena303/cli.py b/arena303/cli.py
+index bdb808a..16fab0c 100644
+--- a/arena303/cli.py
++++ b/arena303/cli.py
+@@ -18,9 +18,11 @@ from . import cluster as cluster_mod
+ from . import dossier as dossier_mod
+ from .enrich import Enricher, load_done
+ 
++import os
+ BASE = Path(__file__).resolve().parent
+ DATA = BASE / "data"
+-DB = Path("/home/ubuntu/judol-hunter/data/hunter.db")
++# Portable: DB_PATH env > repo data/hunter.db > legacy VPS path
++DB = Path(os.getenv("DB_PATH", str(Path(__file__).resolve().parent.parent / "data" / "hunter.db")))
+ 
+ 
+ def extract(args: argparse.Namespace) -> None:
+@@ -43,6 +45,7 @@ def extract(args: argparse.Namespace) -> None:
+ 
+ 
+ def enrich(args: argparse.Namespace) -> None:
++    raise RuntimeError("Enrich dinonaktifkan: aturan dan penjagaan scope/redirect belum diverifikasi.")
+     seeds = [json.loads(l)["url"] for l in (DATA / "seeds.txt").read_text().splitlines() if l.strip()]
+     out = DATA / "enriched.jsonl"
+     done = load_done(out)
+diff --git a/arena303/dossier.py b/arena303/dossier.py
+index be8de71..0ff9ffb 100644
+--- a/arena303/dossier.py
++++ b/arena303/dossier.py
+@@ -69,14 +69,73 @@ CAP = 20
+ 
+ 
+ def select_claims(available: dict[str, str]) -> dict[str, str]:
+-    """available: item_code -> evidence page key. Greedy by points under cap 20."""
++    """available: item_code -> evidence page key. Greedy by points under cap 20.
++
++    Handbook §6.1 guards (patched 2026-12-05):
++    - Poin 5 hanya sah bila submission yang sama punya >=1 item poin 1-4 valid.
++    - Item JURI tidak dinilai bila submission tidak punya >=1 item AUTO valid.
++    - ACT_* milestone diambil tertinggi, tidak dijumlahkan (di sini: pilih
++      satu ACT tertinggi saja, bukan semua ACT yang tersedia).
++    """
++    # Filter unknown codes (Handbook: kode tidak dikenali tidak dinilai)
++    avail = {k: v for k, v in available.items() if k in ITEMS}
++    if not avail:
++        return {}
++
++    has_auto = any(ITEMS[c][1] == "AUTO" for c in avail)
++    has_low = any(ITEMS[c][0] <= 4 for c in avail)
++
++    # Drop JURI if no AUTO; drop poin-5 if no 1-4
++    filtered: dict[str, str] = {}
++    for code, page in avail.items():
++        pts, cls, _ = ITEMS[code]
++        if cls == "JURI" and not has_auto:
++            continue
++        if pts == 5 and not has_low:
++            continue
++        filtered[code] = page
++    if not filtered:
++        return {}
++
++    # ACT milestone: keep only the single highest ACT_* (by points, then JURI last)
++    act_codes = [c for c in filtered if c.startswith("ACT_")]
++    if len(act_codes) > 1:
++        # Prefer highest points; tie-break: AUTO > SEMI > JURI (most verifiable first)
++        cls_rank = {"AUTO": 0, "SEMI": 1, "JURI": 2}
++        act_codes_sorted = sorted(act_codes, key=lambda c: (-ITEMS[c][0], cls_rank.get(ITEMS[c][1], 9)))
++        keep_act = act_codes_sorted[0]
++        for c in act_codes:
++            if c != keep_act:
++                del filtered[c]
++
++    # Tiered greedy (audit-friendly): EVID -> KLASTER -> LINK_ALT -> DEEP/ADS/LEGAL -> PAY -> ACT
++    # Alasan: greedy murni poin akan mengisi cap 20 hanya dengan PAY_* (4x5) dan
++    # membuang EVID/KLASTER, padahal audit §6.3 menuntut bukti dasar + klaster
++    # independen. Tier ini menjamin dossier seimbang dan reproducible.
++    cls_rank = {"AUTO": 0, "SEMI": 1, "JURI": 2}
++
++    def tier(code: str) -> int:
++        if code.startswith("EVID_"):
++            return 0
++        if code.startswith("KLASTER_"):
++            return 1
++        if code == "LINK_ALT":
++            return 2
++        if code.startswith("PAY_"):
++            return 3
++        if code.startswith(("DEEP_", "ADS_", "LEGAL_")):
++            return 4
++        if code.startswith("ACT_"):
++            return 5
++        return 6
++
+     chosen: dict[str, str] = {}
+     total = 0
+-    for code in sorted(available, key=lambda c: ITEMS[c][0], reverse=True):
++    for code in sorted(filtered, key=lambda c: (tier(c), -ITEMS[c][0], cls_rank.get(ITEMS[c][1], 9))):
+         pts = ITEMS[code][0]
+         if total + pts > CAP:
+             continue
+-        chosen[code] = available[code]
++        chosen[code] = filtered[code]
+         total += pts
+     return chosen
+ 
+@@ -298,6 +357,7 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
+ 
+ 
+ def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
++    raise RuntimeError("Generator dossier dinonaktifkan: klaim dan atribusi otomatis belum terverifikasi. Lihat VPS-DEPLOY-KIT/AUDIT-P0.md.")
+     out_dir.mkdir(parents=True, exist_ok=True)
+     c = di.cluster
+     available: dict[str, str] = {
+diff --git a/arena303/pay_dossier.py b/arena303/pay_dossier.py
+new file mode 100644
+index 0000000..b459a24
+--- /dev/null
++++ b/arena303/pay_dossier.py
+@@ -0,0 +1,72 @@
++"""pay_dossier.py — PAY_DOSSIER (4, JURI): paket pembayaran siap kirim ke PG/bank.
++
++Handbook Lampiran A.4: PAY_DOSSIER = Paket pembayaran siap kirim ke PG atau bank.
++Ini JURI (penilaian manusia), jadi hanya buat untuk 1-2 klaster terbaik.
++
++Isi paket (1 halaman ringkas per klaster, untuk dikirim ke abuse desk PG/bank):
++- Seed + klaster + waktu temuan
++- Tabel instrumen verbatim (bank, nomor, atas nama, e-wallet, QRIS/NMID, VA)
++- Identifikasi PG (prefix VA + respons) ditandai SEMI
++- Screenshot halaman deposit (file + sha256 + taken_at)
++- Permintaan: suspend merchant / blokir VA / investigasi NMID. Mohon nomor tiket.
++
++Aturan: jangan sertakan NIK/HP korban/kredensial. Hanya data yang
++terpampang publik di halaman deposit. Jangan tebak PG.
++"""
++from __future__ import annotations
++
++from pathlib import Path
++
++from .pg_map import build_pay_map, pay_map_markdown
++
++
++def render_pay_dossier(
++    *,
++    seed: str,
++    cluster_id: str,
++    team: str,
++    submission_id: str,
++    found_at: str,
++    payments: dict,
++    meta: dict | None = None,
++    screenshot_refs: list[str] | None = None,
++    contact: str = "",
++) -> str:
++    """Disabled: template asserts unverified facts and cannot be sent safely."""
++    raise RuntimeError("PAY_DOSSIER dinonaktifkan: klaim otomatis belum diverifikasi.")
++    pay_map = build_pay_map(payments, meta or {})
++    lines = [
++        f"# PAY_DOSSIER — {submission_id} | {seed}",
++        f"Tim: {team} | Klaster: {cluster_id} | Ditemukan: {found_at}",
++        f"Kontak: {contact}",
++        "",
++        "## Ringkasan untuk abuse desk PG / bank",
++        "",
++        f"Situs {seed} menampilkan judi daring berbahasa Indonesia dengan halaman deposit publik. "
++        "Instrumen di bawah terpampang terbuka tanpa login. Kami meminta investigasi dan suspend merchant terkait.",
++        "",
++        pay_map_markdown(pay_map),
++        "",
++        "## Bukti",
++        "",
++    ]
++    for ref in (screenshot_refs or []):
++        lines.append(f"- Screenshot: {ref}")
++    lines.append("")
++    lines.append("## Permintaan")
++    lines.append("")
++    lines.append("1. Suspend / blokir merchant dan VA terkait.")
++    lines.append("2. Investigasi NMID QRIS yang tercantum.")
++    lines.append("3. Mohon nomor tiket / referensi resmi.")
++    lines.append("")
++    lines.append("Catatan: identifikasi PG adalah klaim tim (SEMI) dari prefix VA + pola respons halaman konfirmasi, bukan AUTO. Verifikasi lanjutan: checksum VA valid, nominal unik per transaksi.")
++    lines.append("")
++    lines.append("Pernyataan: seluruh data di atas dikutip verbatim dari halaman deposit publik. NIK dan nomor HP tidak dicantumkan.")
++    return "\n".join(lines) + "\n"
++
++
++def write_pay_dossier(out_dir: Path, **kwargs) -> Path:
++    out_dir.mkdir(parents=True, exist_ok=True)
++    p = out_dir / "pay-dossier.md"
++    p.write_text(render_pay_dossier(**kwargs), encoding="utf-8")
++    return p
+diff --git a/arena303/pg_map.py b/arena303/pg_map.py
+new file mode 100644
+index 0000000..98eddf5
+--- /dev/null
++++ b/arena303/pg_map.py
+@@ -0,0 +1,94 @@
++"""Peta pembayaran eksperimental; tidak mengidentifikasi bank atau PG dari prefix.
++
++Semua pemetaan dinonaktifkan sampai bukti sumber primer dan relevansi kasus
++terverifikasi. Penilaian item PAY dilakukan secara manual sesuai handbook.
++"""
++from __future__ import annotations
++
++import re
++from typing import Any
++
++# Prefix VA (4 digit pertama) -> (bank, catatan verifikasi)
++# Hanya entri yang punya dasar publik. Sisanya None = belum teridentifikasi.
++# Tidak ada pemetaan produksi yang telah diverifikasi terhadap sumber primer.
++# Contoh panitia adalah ilustrasi kasus, bukan dasar generalisasi semua prefix.
++VA_PREFIX_MAP: dict[str, tuple[str, str]] = {}
++
++# Pola NMID QRIS: ID + 13-20 digit (sesuai signals.RX["nmid"])
++NMID_RE = re.compile(r"\bID\d{13,20}\b")
++
++# Pola VA di teks: "VA" / "Virtual Account" + 10-20 digit
++VA_RE = re.compile(r"\b(?:VA|Virtual Account)\D{0,12}(\d{10,20})\b", re.I)
++
++
++def identify_pg(va_number: str) -> dict[str, str] | None:
++    """Return {prefix, bank, note} bila prefix dikenal, else None.
++
++    None berarti bank/PG belum teridentifikasi. Tinjau klaim secara manual.
++    """
++    digits = re.sub(r"\D", "", va_number or "")
++    if len(digits) < 4:
++        return None
++    prefix = digits[:4]
++    hit = VA_PREFIX_MAP.get(prefix)
++    if not hit:
++        return None
++    bank, note = hit
++    return {"prefix": prefix, "bank": bank, "note": note, "number": digits}
++
++
++def build_pay_map(payments: dict[str, Any], meta: dict[str, Any] | None = None) -> dict[str, Any]:
++    """Bangun PAY_MAP dari hasil extract_payments() + meta halaman.
++
++    meta opsional: {min_deposit, currency, hours, pg_name, source_url}
++    Semua field yang tidak ada bukti = kosong, jangan dikarang.
++    """
++    meta = meta or {}
++    vas = payments.get("va", []) if isinstance(payments, dict) else []
++    pg_hits = []
++    for item in vas:
++        num = item.get("number", "") if isinstance(item, dict) else str(item)
++        pg = identify_pg(num)
++        if pg:
++            pg_hits.append(pg)
++
++    return {
++        "banks": payments.get("banks", []) if isinstance(payments, dict) else [],
++        "ewallets": payments.get("ewallets", []) if isinstance(payments, dict) else [],
++        "qris": payments.get("qris", []) if isinstance(payments, dict) else [],
++        "va": vas,
++        "pg_identified": pg_hits,
++        "pg_status": "Belum diverifikasi — perlu bukti sumber independen" if pg_hits else "belum teridentifikasi — tinjau bukti dan syarat PAY_VA secara manual",
++        "min_deposit": meta.get("min_deposit", ""),
++        "currency": meta.get("currency", "IDR" if payments else ""),
++        "hours": meta.get("hours", ""),
++        "pg_name": meta.get("pg_name", ""),
++        "source_url": meta.get("source_url", payments.get("source_url", "") if isinstance(payments, dict) else ""),
++    }
++
++
++def pay_map_markdown(pay_map: dict[str, Any]) -> str:
++    """Render PAY_MAP sebagai Markdown untuk dossier (Lampiran D §6)."""
++    lines = ["### Peta pembayaran (halaman deposit publik)", ""]
++    lines.append(f"Status identifikasi PG: {pay_map.get('pg_status', '')}")
++    lines.append("")
++    lines.append("| Metode | Detail terpampang | Atas nama | Catatan |")
++    lines.append("|---|---|---|---|")
++    for b in pay_map.get("banks", []):
++        lines.append(f"| Bank | {b.get('bank','')} {b.get('number','')} | {b.get('line','')[:60]} | {b.get('line','')[:80]} |")
++    for e in pay_map.get("ewallets", []):
++        lines.append(f"| E-wallet | {e.get('wallet','')} {e.get('number','')} | {e.get('line','')[:60]} | {e.get('line','')[:80]} |")
++    for q in pay_map.get("qris", []):
++        lines.append(f"| QRIS | NMID {q.get('nmid','')} | — | QR ditampilkan terbuka |")
++    for v in pay_map.get("va", []):
++        pg = identify_pg(v.get("number", "") if isinstance(v, dict) else str(v))
++        note = f"Prefix {pg['prefix']} → {pg['bank']} ({pg['note']})" if pg else "Prefix belum teridentifikasi — tinjau bukti dan syarat PAY_VA secara manual"
++        lines.append(f"| VA | {v.get('number','') if isinstance(v, dict) else v} | — | {note} |")
++    if pay_map.get("min_deposit"):
++        lines.append("")
++        lines.append(f"Minimal deposit: {pay_map['min_deposit']} | Mata uang: {pay_map.get('currency','')} | Jam: {pay_map.get('hours','')}")
++    if pay_map.get("source_url"):
++        lines.append(f"Sumber: {pay_map['source_url']}")
++    lines.append("")
++    lines.append("Catatan: seluruh data terpampang terbuka pada halaman deposit. Tidak diperlukan login. NIK dan nomor HP tidak dicantumkan.")
++    return "\n".join(lines)
+diff --git a/arena303/screenshot.py b/arena303/screenshot.py
+new file mode 100644
+index 0000000..13e7947
+--- /dev/null
++++ b/arena303/screenshot.py
+@@ -0,0 +1,127 @@
++"""screenshot.py — Playwright evidence screenshots (read-only, reproducible).
++
++Handbook §8 Do #1 + Lampiran C:
++- Screenshot menampilkan URL dan waktu, tidak diedit.
++- Ambil dari halaman publik, sertakan bar URL dan jam sistem terlihat.
++- Simpan bukti mentah (respons HTTP, dump header, screenshot full-res).
++
++Aturan keras:
++- GET saja. Tidak ada login, tidak ada form, tidak ada klik tombol
++  deposit/daftar yang mengubah state. Scroll + viewport saja.
++- Tidak ada edit DOM / overlay. Screenshot = apa yang dilihat browser.
++- Setiap screenshot disimpan dengan metadata JSON pendamping:
++  {url, final_url, taken_at (WIB ISO8601), viewport, status, sha256}
++
++Jalankan hanya di VPS 50GB (RAM lega) atau ThinkPad. Jangan di VPS 20GB
++sisa 2GB (Playwright + Chromium ~400 MB).
++"""
++from __future__ import annotations
++
++import hashlib
++import json
++from datetime import datetime, timezone, timedelta
++from pathlib import Path
++
++WIB = timezone(timedelta(hours=7))
++
++
++def _now_wib_iso() -> str:
++    return datetime.now(WIB).isoformat(timespec="seconds")
++
++
++def _sha256_file(p: Path) -> str:
++    h = hashlib.sha256()
++    with p.open("rb") as fh:
++        for chunk in iter(lambda: fh.read(65536), b""):
++            h.update(chunk)
++    return h.hexdigest()
++
++
++async def capture(
++    url: str,
++    out_dir: Path,
++    *,
++    name: str = "screenshot",
++    viewport: dict[str, int] | None = None,
++    full_page: bool = True,
++    timeout_ms: int = 20000,
++) -> dict:
++    """Disabled: browser request scope and unsafe site scripts are not controlled."""
++    raise RuntimeError("Capture dinonaktifkan: request situs/redirect belum dibatasi dan URL/jam browser tidak tercakup screenshot.")
++    from playwright.async_api import async_playwright
++
++    out_dir.mkdir(parents=True, exist_ok=True)
++    vp = viewport or {"width": 1440, "height": 900}
++    taken_at = _now_wib_iso()
++    async with async_playwright() as pw:
++        browser = await pw.chromium.launch(headless=True)
++        try:
++            ctx = await browser.new_context(
++                viewport=vp,
++                user_agent=(
++                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
++                    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
++                ),
++                locale="id-ID",
++            )
++            page = await ctx.new_page()
++            resp = await page.goto(url, wait_until="domcontentloaded", timeout=timeout_ms)
++            # Beri halaman sempat render; scroll perlahan untuk lazy-load
++            try:
++                await page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
++                await page.wait_for_timeout(800)
++                await page.evaluate("window.scrollTo(0, 0)")
++                await page.wait_for_timeout(400)
++            except Exception:
++                pass
++            png = out_dir / f"{name}.png"
++            await page.screenshot(path=str(png), full_page=full_page)
++            final_url = page.url
++            status = resp.status if resp else 0
++            meta = {
++                "url": url,
++                "final_url": final_url,
++                "taken_at": taken_at,
++                "viewport": f"{vp['width']}x{vp['height']}",
++                "full_page": full_page,
++                "status": status,
++                "file": png.name,
++                "sha256": _sha256_file(png),
++            }
++            (out_dir / f"{name}.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
++            return meta
++        finally:
++            await browser.close()
++
++
++async def capture_set(
++    seed_url: str,
++    out_dir: Path,
++    *,
++    extra_paths: list[str] | None = None,
++) -> list[dict]:
++    """Capture homepage + deposit + link-alternatif (bila ada) untuk satu seed."""
++    from urllib.parse import urljoin
++
++    jobs = [("01-homepage", seed_url)]
++    for path in (extra_paths or ["/deposit", "/link-alternatif"]):
++        jobs.append((f"shot-{path.strip('/').replace('/', '-') or 'root'}", urljoin(seed_url, path)))
++    results: list[dict] = []
++    for name, u in jobs:
++        try:
++            results.append(await capture(u, out_dir, name=name))
++        except Exception as exc:
++            results.append({"url": u, "error": f"{type(exc).__name__}: {exc}", "taken_at": _now_wib_iso()})
++    return results
++
++
++if __name__ == "__main__":
++    import argparse
++    import asyncio
++
++    ap = argparse.ArgumentParser(description="Playwright screenshot (read-only)")
++    ap.add_argument("url")
++    ap.add_argument("--out", default="arena303/data/shots")
++    ap.add_argument("--name", default="screenshot")
++    args = ap.parse_args()
++    print(json.dumps(asyncio.run(capture(args.url, Path(args.out), name=args.name)), indent=2, ensure_ascii=False))
+diff --git a/arena303/takedown.py b/arena303/takedown.py
+index ff3d8b6..5e8daa7 100644
+--- a/arena303/takedown.py
++++ b/arena303/takedown.py
+@@ -115,6 +115,7 @@ class TakedownPackage:
+     submission_id: str
+ 
+     def drafts(self) -> dict[str, str]:
++        raise RuntimeError("Draft otomatis dinonaktifkan: penerima dan fakta belum diverifikasi.")
+         sig = f"https://{self.seed}/"
+         bank = self.payment_summary or "tidak ditemukan otomatis"
+         common = (f"Situs ini menampilkan judi daring (slot/togel/RTP/deposit/WD) berbahasa Indonesia, "
+diff --git a/requirements.txt b/requirements.txt
+index cf7ff56..0bba40c 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -6,3 +6,5 @@ beautifulsoup4>=4.12.3
+ lxml>=5.2.0
+ python-dotenv>=1.0.1
+ pytest>=8.0.0
++
++reportlab>=4.0
+diff --git a/src/config.py b/src/config.py
+index dae1758..1af0bbd 100644
+--- a/src/config.py
++++ b/src/config.py
+@@ -30,9 +30,9 @@ class AppConfig:
+     host: str = os.getenv("HOST", "0.0.0.0")
+     port: int = int(os.getenv("PORT", "8080"))
+     db_path: str = os.getenv("DB_PATH", str(PROJECT_ROOT / "data" / "hunter.db"))
+-    ai_api_base: str = os.getenv("AI_API_BASE", "https://api.netraruntime.com/v1")
++    ai_api_base: str = os.getenv("AI_API_BASE", "https://api.netra.sh/v1")
+     ai_api_key: str = os.getenv("AI_API_KEY", "")
+-    ai_model: str = os.getenv("AI_MODEL", "deepseek/deepseek-v4.1-flash")
++    ai_model: str = os.getenv("AI_MODEL", "deepseek/deepseek-v4.1-flash:uncensored")
+     ai_concurrency: int = int(os.getenv("AI_CONCURRENCY", "4"))
+     urlscan_api_key: str = os.getenv("URLSCAN_API_KEY", "")
+     verify_concurrency: int = int(os.getenv("VERIFY_CONCURRENCY", "25"))
+diff --git a/tests/test_ai_gate.py b/tests/test_ai_gate.py
+new file mode 100644
+index 0000000..a19790b
+--- /dev/null
++++ b/tests/test_ai_gate.py
+@@ -0,0 +1,41 @@
++import importlib.util
++import multiprocessing
++from pathlib import Path
++import pytest
++P=Path(__file__).resolve().parents[2]/'VPS-DEPLOY-KIT/ops/ai_rate_gate.py'
++def load():
++    if not P.exists(): pytest.skip('kit missing')
++    s=importlib.util.spec_from_file_location('gate',P);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
++
++def _reserve(args):
++    db,now=args
++    return load().reserve(Path(db), now)['ok']
++
++def test_sliding_window_and_clock(tmp_path):
++    m=load();db=tmp_path/'gate.db'
++    for _ in range(25): assert m.reserve(db,1000)['ok']
++    assert not m.reserve(db,1059)['ok']
++    assert not m.reserve(db,999)['ok']
++    assert m.reserve(db,1060)['ok']
++
++def test_concurrent_processes(tmp_path):
++    db=tmp_path/'gate.db'
++    with multiprocessing.Pool(8) as pool: result=pool.map(_reserve,[(str(db),1000)]*40)
++    assert sum(result)==25
++
++def test_mock_ai_request_and_time_window(tmp_path, monkeypatch):
++    import sys, httpx
++    from datetime import datetime, timezone, timedelta
++    sys.path.insert(0,str(P.parent))
++    try:
++        s=importlib.util.spec_from_file_location('ai_review_test',P.parent/'ai_review.py');m=importlib.util.module_from_spec(s);s.loader.exec_module(m)
++        seen=[]
++        def handler(req):
++            seen.append(req);return httpx.Response(200,json={'choices':[{'message':{'content':'Analisis sintetis'}}]})
++        now=datetime.now(timezone.utc)
++        with httpx.Client(transport=httpx.MockTransport(handler)) as client:
++            r=m.run(b'contoh sintetis','fake-key',tmp_path/'gate.db',now-timedelta(minutes=1),now+timedelta(minutes=1),client=client,now=now)
++            assert r['response']=='Analisis sintetis' and len(seen)==1
++            with pytest.raises(ValueError): m.run(b'example','fake-key',tmp_path/'gate.db',now+timedelta(minutes=1),now+timedelta(minutes=2),client=client,now=now)
++            assert len(seen)==1
++    finally: sys.path.pop(0)
+diff --git a/tests/test_dossier_safety.py b/tests/test_dossier_safety.py
+new file mode 100644
+index 0000000..8413ae6
+--- /dev/null
++++ b/tests/test_dossier_safety.py
+@@ -0,0 +1,50 @@
++import hashlib
++import importlib.util
++import json
++from pathlib import Path
++import pytest
++from arena303.dossier import DossierInput, build
++from arena303.pg_map import identify_pg
++
++
++def test_build_is_disabled(tmp_path):
++    d = DossierInput('example.invalid','example','example','judol','2026-12-05T01:00:00+07:00',{})
++    with pytest.raises(RuntimeError, match='dinonaktifkan'):
++        build(d, tmp_path)
++    assert not list(tmp_path.iterdir())
++
++
++def test_prefix_never_implies_pg():
++    assert identify_pg('3901081288991122') is None
++    assert identify_pg('880812345678') is None
++
++
++def test_audit_page_hash_and_attribution(tmp_path):
++    fitz = pytest.importorskip('pymupdf')
++    path = Path(__file__).resolve().parents[2] / 'VPS-DEPLOY-KIT/ops/audit_dossier.py'
++    if not path.exists(): pytest.skip('deploy kit tidak ada')
++    spec = importlib.util.spec_from_file_location('audit_dossier', path)
++    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
++    doc = fitz.open(); page = doc.new_page(); page.insert_text((72,72), 'BUKTI CONTOH ONLY')
++    pdf = tmp_path/'test.pdf'; doc.save(pdf); doc.close()
++    artifact = tmp_path/'raw.txt'; artifact.write_text('sintetis')
++    claims = {'claims':[{'item_code':'EVID_BASIC','evidence_page':1}], 'tools_used':[], 'ai_used':[]}
++    manifest = {'evidence':[{'item_code':'EVID_BASIC','file':'raw.txt','sha256':hashlib.sha256(artifact.read_bytes()).hexdigest(),'page_excerpt':'BUKTI CONTOH'}], 'tools_used':[], 'ai_used':[]}
++    cp, mp = tmp_path/'claims.json', tmp_path/'manifest.json'
++    cp.write_text(json.dumps(claims)); mp.write_text(json.dumps(manifest))
++    assert mod.audit(pdf, cp, mp) == []
++    claims['claims'][0]['evidence_page'] = 2; cp.write_text(json.dumps(claims))
++    assert any('halaman tidak valid' in x for x in mod.audit(pdf, cp, mp))
++    claims['claims'][0]['evidence_page'] = 1; claims['ai_used']=['AI']; cp.write_text(json.dumps(claims))
++    artifact.write_text('diubah')
++    errors = mod.audit(pdf, cp, mp)
++    assert any('SHA-256' in x for x in errors)
++    assert any('ai_used' in x for x in errors)
++
++def test_pay_dossier_and_takedown_drafts_blocked():
++    from arena303.pay_dossier import render_pay_dossier
++    from arena303.takedown import TakedownPackage
++    with pytest.raises(RuntimeError,match='dinonaktifkan'):
++        render_pay_dossier(seed='example.invalid',cluster_id='draft',team='demo',submission_id='draft',found_at='-',payments={})
++    p=TakedownPackage(cluster_id='draft',seed='example.invalid',hosts=[],registrar='',registrar_abuse='',abuse_url='',ips=[],server='',payment_summary='',deep_summary='',submission_id='draft')
++    with pytest.raises(RuntimeError,match='dinonaktifkan'): p.drafts()
+diff --git a/tests/test_draft_dossier.py b/tests/test_draft_dossier.py
+new file mode 100644
+index 0000000..6e998ec
+--- /dev/null
++++ b/tests/test_draft_dossier.py
+@@ -0,0 +1,31 @@
++import hashlib
++import importlib.util
++import json
++from pathlib import Path
++import pytest
++
++ROOT = Path(__file__).resolve().parents[2] / 'VPS-DEPLOY-KIT/ops'
++
++def load(name):
++    path = ROOT/(name+'.py')
++    if not path.exists(): pytest.skip('kit not installed')
++    spec=importlib.util.spec_from_file_location(name, path); module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module); return module
++
++def test_draft_consistent_and_tamper_fails(tmp_path):
++    pytest.importorskip('pymupdf')
++    draft=load('draft_dossier'); audit=load('audit_dossier')
++    raw=tmp_path/'raw.txt'; raw.write_text('DATA SINTETIS')
++    data={'team':'Demo','submission_id':'draft','seed_domain':'example.invalid','category_claim':'judol',
++          'found_at':'2026-12-05T01:00:00+07:00','tools_used':[],'ai_used':[],
++          'claims':[{'item_code':'EVID_BASIC','page_excerpt':'DATA SINTETIS', 'operator_note':'Contoh',
++                     'source':'example.invalid','captured_at':'2026-12-05T01:00:00+07:00',
++                     'file':'raw.txt','sha256':hashlib.sha256(raw.read_bytes()).hexdigest()}]}
++    source=tmp_path/'input.json'; source.write_text(json.dumps(data))
++    draft.create(source,tmp_path)
++    assert audit.audit(tmp_path/'DRAFT-REVIEW.pdf',tmp_path/'DRAFT-claims.json',tmp_path/'DRAFT-manifest.json') == []
++    import pymupdf
++    doc=pymupdf.open(tmp_path/'DRAFT-REVIEW.pdf')
++    assert all('JANGAN SUBMIT' in p.get_text() for p in doc); doc.close()
++    with pytest.raises(ValueError, match='sudah ada'): draft.create(source,tmp_path)
++    raw.write_text('changed')
++    assert any('SHA-256' in e for e in audit.audit(tmp_path/'DRAFT-REVIEW.pdf',tmp_path/'DRAFT-claims.json',tmp_path/'DRAFT-manifest.json'))
+diff --git a/tests/test_kit_safety.py b/tests/test_kit_safety.py
+new file mode 100644
+index 0000000..2a4fe31
+--- /dev/null
++++ b/tests/test_kit_safety.py
+@@ -0,0 +1,35 @@
++import json
++import subprocess
++import sys
++from pathlib import Path
++import pytest
++ROOT = Path(__file__).resolve().parents[2] / 'VPS-DEPLOY-KIT'
++
++def test_sync_fails_closed(tmp_path):
++    f=ROOT/'ops/sync-vps.sh'
++    if not f.exists(): pytest.skip('kit missing')
++    p=subprocess.run(['bash', str(f)], cwd=tmp_path, capture_output=True, text=True)
++    assert p.returncode != 0 and 'DINONAKTIFKAN' in p.stderr
++    assert list(tmp_path.iterdir()) == []
++
++def test_preflight_does_not_reveal_env(tmp_path):
++    f=ROOT/'ops/preflight.py'
++    if not f.exists(): pytest.skip('kit missing')
++    (tmp_path/'arena303').mkdir(); (tmp_path/'cli.py').touch(); (tmp_path/'arena303/cli.py').touch(); (tmp_path/'requirements.txt').touch()
++    (tmp_path/'.env').write_text('AI_API_KEY=VERY_SENSITIVE_TEST_VALUE')
++    p=subprocess.run([sys.executable,str(f),'--repo',str(tmp_path),'--role','factory'],capture_output=True,text=True)
++    assert p.returncode == 0
++    assert 'VERY_SENSITIVE_TEST_VALUE' not in p.stdout
++    assert json.loads(p.stdout)['env_file_exists'] is True
++
++def test_legacy_queue_never_reports_ready(tmp_path):
++    f=ROOT/'ops/submission_queue.py'
++    if not f.exists(): pytest.skip('kit missing')
++    p=subprocess.run([sys.executable,str(f),'status'],cwd=tmp_path,capture_output=True,text=True)
++    assert json.loads(p.stdout)['can_submit_now']['ok'] is False
++
++def test_screenshot_disabled_without_network(tmp_path):
++    import asyncio
++    from arena303.screenshot import capture
++    with pytest.raises(RuntimeError, match='dinonaktifkan'):
++        asyncio.run(capture('https://example.invalid',tmp_path))
+diff --git a/tests/test_transfer_evidence.py b/tests/test_transfer_evidence.py
+new file mode 100644
+index 0000000..9931c1b
+--- /dev/null
++++ b/tests/test_transfer_evidence.py
+@@ -0,0 +1,35 @@
++import importlib.util
++from pathlib import Path
++import pytest
++
++OPS=Path(__file__).resolve().parents[2]/'VPS-DEPLOY-KIT/ops'
++def load(n):
++    p=OPS/(n+'.py')
++    if not p.exists(): pytest.skip('kit not present')
++    s=importlib.util.spec_from_file_location(n,p); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
++
++def test_staging_no_overwrite_and_tamper(tmp_path):
++    s=load('stage_transfer'); v=load('verify_transfer')
++    src=tmp_path/'src'; dst=tmp_path/'dst'; src.mkdir(); dst.mkdir()
++    (src/'seeds.txt').write_text('synthetic\n'); (dst/'seeds.txt').write_text('original')
++    out=s.stage(src,dst,['seeds.txt'])
++    assert (dst/'seeds.txt').read_text()=='original'
++    assert v.verify(out)==[]
++    (out/'seeds.txt').write_text('modified')
++    assert v.verify(out)
++    with pytest.raises(ValueError): s.stage(src,dst,['.env'])
++    (src/'clusters.json').symlink_to(src/'seeds.txt')
++    with pytest.raises(ValueError): s.stage(src,dst,['clusters.json'])
++
++def test_manifest_detects_tampering_and_symlinks(tmp_path):
++    m=load('evidence_manifest'); (tmp_path/'raw.txt').write_text('example only')
++    metadata={'evidence':[{'id':'ev1','file':'raw.txt','source':'synthetic','captured_at':'2026-12-05T00:30:00+07:00','method':'local fixture','review_status':'unreviewed'}]}
++    manifest=m.create(tmp_path,metadata)
++    assert not m.verify(tmp_path,manifest)
++    (tmp_path/'raw.txt').write_text('modified')
++    assert m.verify(tmp_path,manifest)
++    (tmp_path/'link').symlink_to(tmp_path/'raw.txt')
++    metadata['evidence'][0]['file']='link'
++    with pytest.raises(ValueError): m.create(tmp_path,metadata)
++    metadata['evidence'][0]['file']='../raw.txt'
++    with pytest.raises(ValueError): m.create(tmp_path,metadata)

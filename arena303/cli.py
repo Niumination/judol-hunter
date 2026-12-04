@@ -18,9 +18,10 @@ from . import cluster as cluster_mod
 from . import dossier as dossier_mod
 from .enrich import Enricher, load_done
 
+import os
 BASE = Path(__file__).resolve().parent
 DATA = BASE / "data"
-DB = Path("/home/ubuntu/judol-hunter/data/hunter.db")
+DB = Path(os.getenv("DB_PATH", str(BASE.parent / "data" / "hunter.db")))
 
 
 def extract(args: argparse.Namespace) -> None:

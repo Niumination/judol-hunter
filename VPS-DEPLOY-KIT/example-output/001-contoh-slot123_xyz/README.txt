@@ -1,0 +1,1 @@
+SIMULASI SAJA — JANGAN SUBMIT ATAU KIRIM ADUAN. Domain, rekening, tiket dan detail dalam PDF adalah data sintetis yang tidak diverifikasi; tidak merepresentasikan temuan nyata. Klaim dan nomor halaman belum tervalidasi.
