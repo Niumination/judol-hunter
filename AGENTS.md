@@ -6,12 +6,12 @@ Project lives inside the Niumination ecosystem. Registered in the workspace
 ## Registration (required before changing project files)
 
 Registered project name: **Judol-Hunter**
-- Local path: `/home/ubuntu/judol-hunter` (outside workspace; documented exception, migration pending after competition)
+- Local path: `/home/ubuntu/Niumination-VpsBaik/Judol-Hunter` (outside workspace; documented exception, migration pending after competition)
 - Workspace root: `/home/ubuntu/Niumination-VpsBaik`
-- Git root: `/home/ubuntu/judol-hunter`
+- Git root: `/home/ubuntu/Niumination-VpsBaik/Judol-Hunter`
 - Remote: `https://github.com/Niumination/judol-hunter.git`
 - Branch: `main`
-- Ecosystem location: `/home/ubuntu/judol-hunter`
+- Ecosystem location: `/home/ubuntu/Niumination-VpsBaik/Judol-Hunter`
 - Source pattern: `Niumination/ecosystem-config`; main manager: Hermes agent on Mac
 - Registration lives in `docs/registry/project-catalog.md` + `ecosystem-vps.json` of `Niumination-VpsBaik`.
 
