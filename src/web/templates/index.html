@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Judol-Hunter · Command Center Hackathon Berantas Web Ilegal</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --bg2: #111827;
+    --card: #151e2e;
+    --card2: #1b263b;
+    --border: #26344d;
+    --text: #e6edf7;
+    --muted: #8b9bb4;
+    --accent: #10b981;
+    --accent-dim: rgba(16, 185, 129, 0.14);
+    --blue: #3b82f6;
+    --blue-dim: rgba(59, 130, 246, 0.15);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245, 158, 11, 0.15);
+    --red: #ef4444;
+    --red-dim: rgba(239, 68, 68, 0.15);
+    --purple: #a855f7;
+    --purple-dim: rgba(168, 85, 247, 0.15);
+    --radius: 12px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  a { color: #60a5fa; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(11, 15, 23, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: -0.02em;
+  }
+  .brand-badge {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #03150e;
+    font-weight: 900;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .hud-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .pill strong { color: var(--text); font-family: var(--mono); }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .dot.on { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .dot.warn { background: var(--amber); }
+
+  /* Navigation Tabs */
+  .nav {
+    display: flex;
+    gap: 6px;
+    padding: 12px 20px 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    overflow-x: auto;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 10px 16px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: color .15s, border-color .15s;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .tab-count {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    font-size: 11px;
+    border-radius: 999px;
+    background: var(--card2);
+    color: var(--text);
+    font-family: var(--mono);
+  }
+
+  /* Layout */
+  .container {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .grid { display: grid; gap: 14px; }
+  .grid-5 { grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .card h3 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .kpi-label { font-size: 12px; color: var(--muted); }
+  .kpi-val {
+    font-size: 28px;
+    font-weight: 800;
+    font-family: var(--mono);
+    margin: 4px 0 2px;
+  }
+  .kpi-sub { font-size: 11px; color: var(--muted); }
+  .c-green { color: var(--accent); }
+  .c-blue { color: #60a5fa; }
+  .c-amber { color: var(--amber); }
+  .c-red { color: #f87171; }
+  .c-purple { color: #c084fc; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card2);
+    color: var(--text);
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: transform .05s, opacity .15s, border-color .15s;
+  }
+  .btn:hover { border-color: #475d82; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(135deg, #10b981, #059669);
+    border-color: #10b981;
+    color: #03150e;
+    font-weight: 800;
+  }
+  .btn-blue {
+    background: var(--blue-dim);
+    border-color: rgba(59, 130, 246, 0.45);
+    color: #93c5fd;
+  }
+  .btn-amber {
+    background: var(--amber-dim);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fcd34d;
+  }
+  .btn-red {
+    background: var(--red-dim);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fca5a5;
+  }
+  .btn-purple {
+    background: var(--purple-dim);
+    border-color: rgba(168, 85, 247, 0.45);
+    color: #d8b4fe;
+  }
+  .btn-lg { padding: 13px 20px; font-size: 15px; border-radius: 10px; }
+  .btn-sm { padding: 4px 9px; font-size: 11px; border-radius: 6px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  /* Inputs */
+  input[type="text"], input[type="password"], input[type="number"], select, textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-family: var(--sans);
+    font-size: 13px;
+  }
+  textarea { font-family: var(--mono); font-size: 12px; resize: vertical; }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  label.field-label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: var(--mono);
+  }
+  .b-ready { background: var(--accent-dim); color: #34d399; }
+  .b-sub { background: var(--blue-dim); color: #93c5fd; }
+  .b-rev { background: var(--amber-dim); color: #fcd34d; }
+  .b-bad { background: var(--red-dim); color: #fca5a5; }
+  .b-mut { background: rgba(139, 155, 180, 0.14); color: var(--muted); }
+  .b-t1 { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+  .b-t2 { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+  .b-t3 { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td {
+    text-align: left;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+
+  /* Blitz Cooldown Bar */
+  .cooldown-bar {
+    height: 8px;
+    background: var(--bg);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    margin-top: 10px;
+  }
+  .cooldown-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #10b981, #34d399);
+    transition: width 0.08s linear;
+  }
+  .cooldown-fill.cooling {
+    background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  }
+
+  /* Triage Card */
+  .triage-box {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .snippet-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #cbd5e1;
+    max-height: 180px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text);
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 999;
+    background: #10b981;
+    color: #03150e;
+    font-weight: 700;
+    padding: 11px 16px;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    display: none;
+    max-width: 420px;
+  }
+  #toast.err { background: #ef4444; color: #fff; }
+  .mt-12 { margin-top: 12px; }
+  .mt-16 { margin-top: 16px; }
+  .mb-8 { margin-bottom: 8px; }
+  .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span>JUDOL-HUNTER</span>
+    <span class="brand-badge">IMPHNEN 2026</span>
+  </div>
+  <div class="hud-pills">
+    <div class="pill" title="Jadwal resmi imphnen.dev: Sab 5 Des 00:00 WIB - Min 6 Des 00:00 WIB">
+      <span class="dot warn" id="cd-dot"></span>
+      <span id="cd-label">Mulai Submit:</span>
+      <strong id="cd-timer">--:--:--</strong>
+    </div>
+    <div class="pill">
+      <span class="dot" id="cs-dot"></span>
+      <span>CertStream:</span>
+      <strong id="cs-status">OFF</strong>
+    </div>
+    <div class="pill">
+      <span>VPS Disk:</span>
+      <strong id="disk-stat">- GB</strong>
+      <span class="muted">· DB <span id="db-stat">-</span> MB</span>
+    </div>
+  </div>
+</header>
+
+<nav class="nav">
+  <button class="tab-btn active" data-tab="overview">Ringkasan & Mesin</button>
+  <button class="tab-btn" data-tab="blitz">⚡ Day-0 Blitz (Batch 20) <span class="tab-count" id="nav-ready">0</span></button>
+  <button class="tab-btn" data-tab="triage">Review Kilat <span class="tab-count" id="nav-review">0</span></button>
+  <button class="tab-btn" data-tab="import">Import & Dork OSINT</button>
+  <button class="tab-btn" data-tab="urls">Database URL <span class="tab-count" id="nav-total">0</span></button>
+  <button class="tab-btn" data-tab="settings">Pengaturan & Write-Up</button>
+</nav>
+
+<main class="container">
+
+  <!-- ===================== TAB 1: OVERVIEW & OPERATIONS ===================== -->
+  <section id="tab-overview" class="tab-panel active">
+    <div class="grid grid-5">
+      <div class="card">
+        <div class="kpi-label">SIAP SUBMIT (BLITZ)</div>
+        <div class="kpi-val c-green" id="kpi-ready">0</div>
+        <div class="kpi-sub">Tier 1: <span id="kpi-t1">0</span> · Tier 2: <span id="kpi-t2">0</span></div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">SUDAH DISUBMIT</div>
+        <div class="kpi-val c-blue" id="kpi-sub">0</div>
+        <div class="kpi-sub">Valid: <span id="kpi-valid">0</span> · Dup: <span id="kpi-dup">0</span></div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">ANTREAN VERIFIKASI</div>
+        <div class="kpi-val c-purple" id="kpi-pending">0</div>
+        <div class="kpi-sub">Kandidat AI: <span id="kpi-ai-pend">0</span></div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">PERLU REVIEW KILAT</div>
+        <div class="kpi-val c-amber" id="kpi-review">0</div>
+        <div class="kpi-sub">Borderline / Injected</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">TOTAL UNIK (DEDUPED)</div>
+        <div class="kpi-val" id="kpi-total">0</div>
+        <div class="kpi-sub">Mati/Parked/Blokir: <span id="kpi-filtered">0</span></div>
+      </div>
+    </div>
+
+    <div class="grid grid-2 mt-16">
+      <div class="card">
+        <h3>
+          <span>1. Mesin Discovery Pasif (Panen Kandidat)</span>
+          <span class="badge b-mut" id="disc-running-badge">Siap</span>
+        </h3>
+        <p class="muted small mb-8">
+          Semua engine 100% pasif & legal (OSINT read-only). Jalankan <strong>CertStream</strong> 24/7 di VPS untuk tangkap domain baru secara real-time + SAN sibling pivot!
+        </p>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btn-cs-toggle" onclick="toggleCertStream()">▶ Mulai CertStream 24/7</button>
+          <button class="btn btn-blue" onclick="runDiscover('all')">🌐 Jalankan Semua Miner</button>
+          <button class="btn" onclick="runDiscover('urlscan')">URLScan.io</button>
+          <button class="btn" onclick="runDiscover('crtsh')">crt.sh + Brand Pivot</button>
+          <button class="btn" onclick="runDiscover('feeds')">Threat Feeds (ID)</button>
+        </div>
+        <div class="small muted mt-12 mono" id="cs-live-line">
+          CertStream idle — belum dijalankan.
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>
+          <span>2. Verifikasi 3-Lapis & AI Judge (Presisi &gt;95%)</span>
+          <span class="badge b-mut" id="ver-running-badge">Siap</span>
+        </h3>
+        <p class="muted small mb-8">
+          Fast HTTP Verifier mengecek hidup/mati, membuang domain parked & blokir Komdigi, sekaligus <strong>otomatis memanen Link Alternatif & AMP mirror</strong> secara rekursif!
+        </p>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="runVerify(250, false)">⚡ Verifikasi 250 Antrean</button>
+          <button class="btn btn-amber" onclick="runVerify(500, true)">🔄 Re-Cek URL Siap (H-4 Jam)</button>
+          <button class="btn btn-purple" onclick="runAI(100)">🤖 AI Judge (DeepSeek)</button>
+        </div>
+        <div class="small muted mt-12" id="ai-status-line">
+          Status AI: mengecek...
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-2 mt-16">
+      <div class="card">
+        <h3>Distribusi Kategori & Sumber OSINT</h3>
+        <div class="grid grid-2">
+          <div>
+            <div class="small muted mb-8"><strong>Kategori Aktif</strong></div>
+            <div id="cat-breakdown" class="small mono muted">-</div>
+          </div>
+          <div>
+            <div class="small muted mb-8"><strong>Sumber Discovery</strong></div>
+            <div id="src-breakdown" class="small mono muted">-</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Riwayat Job Terbaru</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Job</th><th>Status</th><th>Ringkasan</th></tr></thead>
+            <tbody id="jobs-tbody"><tr><td colspan="3" class="muted">Belum ada job berjalan.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 2: DAY-0 BLITZ SUBMITTER ===================== -->
+  <section id="tab-blitz" class="tab-panel">
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>
+          <span>⚡ DAY-0 BLITZ SUBMITTER (Batch Maks 20 Link)</span>
+          <a href="https://imphnen.dev/hackaton-anti-judol" target="_blank" rel="noopener" class="btn btn-sm btn-blue">Buka Form imphnen.dev ↗</a>
+        </h3>
+        <p class="small muted mb-8">
+          Tepat pukul <strong>Sabtu 5 Des 00:00 WIB</strong>: pilih <strong>Tier 1 Dulu</strong> → klik tombol hijau → paste ke bulk form <code>imphnen.dev</code> → kirim → tunggu timer 3 detik hijau → ulangi!
+        </p>
+
+        <div class="grid grid-3 mb-8">
+          <div>
+            <label class="field-label">Prioritas Tier</label>
+            <select id="blitz-tier">
+              <option value="1">Tier 1 Dulu (Paling Rawan Duplikat!)</option>
+              <option value="0">Semua Tier (Urut Skor Tertinggi)</option>
+              <option value="2">Tier 2 (Long-Tail / Mirror Pivot)</option>
+              <option value="3">Tier 3 (Special / Injected)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Filter Kategori</label>
+            <select id="blitz-cat">
+              <option value="all">Semua (Kecuali Injected)</option>
+              <option value="judol">Judol (Slot/Togel/Casino)</option>
+              <option value="phishing_id">Phishing Indonesia</option>
+              <option value="pinjol_ilegal">Pinjol Ilegal</option>
+              <option value="scam_id">Scam Digital</option>
+              <option value="judol_injected">Judol Injected (.ac/.go/.sch.id)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">Jumlah Link (Maks 20)</label>
+            <input type="number" id="blitz-limit" value="20" min="1" max="20" />
+          </div>
+        </div>
+
+        <div class="btn-row mt-12">
+          <button class="btn btn-primary btn-lg" onclick="claimNextBatch()">⚡ AMBIL & SALIN 20 LINK BERIKUTNYA</button>
+          <button class="btn btn-blue" id="btn-copy-again" onclick="copyCurrentBatch()" disabled>📋 Salin Ulang</button>
+        </div>
+
+        <div class="mt-12">
+          <div class="flex-between small">
+            <span class="muted">Jeda 3 Detik Bulk Submit (Aturan IMPHNEN):</span>
+            <strong id="cooldown-text" class="c-green mono">SIAP KIRIM</strong>
+          </div>
+          <div class="cooldown-bar"><div id="cooldown-fill" class="cooldown-fill"></div></div>
+        </div>
+
+        <div class="mt-12">
+          <div class="flex-between mb-8">
+            <span class="small muted">Batch Aktif: <strong id="active-batch-id" class="mono">-</strong></span>
+            <div class="btn-row">
+              <button class="btn btn-sm btn-primary" id="btn-mark-sub" onclick="markActiveSubmitted()" disabled>✅ Tandai Sudah Disubmit</button>
+              <button class="btn btn-sm btn-red" id="btn-release-batch" onclick="releaseActiveBatch()" disabled>↩️ Kembalikan ke Antrean</button>
+            </div>
+          </div>
+          <textarea id="blitz-textarea" rows="12" readonly placeholder="Klik 'AMBIL & SALIN 20 LINK BERIKUTNYA' untuk mengambil batch bersih siap paste..."></textarea>
+        </div>
+      </div>
+
+      <div class="grid" style="align-content: start;">
+        <div class="card">
+          <h3>🧪 Simulator Normalisasi URL (1:1 Aturan imphnen.dev)</h3>
+          <p class="small muted mb-8">Cek bentuk catat resmi, validasi aturan (&lt;=300 char, tanpa port/IP), dan apakah sudah ada di databasemu.</p>
+          <div class="btn-row">
+            <input type="text" id="norm-input" placeholder="Contoh: https://www.SlotGacor88.xyz/Login/?utm=ig#top" style="flex:1;" />
+            <button class="btn btn-blue" onclick="testNormalize()">Cek</button>
+          </div>
+          <div id="norm-result" class="snippet-box mt-12" style="min-height: 75px;">Ketik URL di atas lalu klik Cek.</div>
+        </div>
+
+        <div class="card">
+          <h3>📦 Riwayat Batch Terakhir (Track Valid / Duplikat / Ditolak)</h3>
+          <div id="batches-list" class="small muted">Belum ada batch yang diambil.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 3: QUICK KEYBOARD TRIAGE ===================== -->
+  <section id="tab-triage" class="tab-panel">
+    <div class="card">
+      <div class="flex-between mb-8">
+        <div>
+          <h3 style="margin:0;">Review Kilat (Human-in-the-Loop Triage)</h3>
+          <div class="small muted">
+            Shortcut keyboard: <span class="kbd">A</span> Approve (Siap Submit) · <span class="kbd">1</span> Approve Tier 1 · <span class="kbd">X</span> Tolak · <span class="kbd">N</span> Lewati
+          </div>
+        </div>
+        <div class="btn-row">
+          <select id="triage-filter" onchange="loadTriage()" style="width:auto;">
+            <option value="needs_review">Perlu Review (needs_review)</option>
+            <option value="live_candidate">Kandidat Aktif (live_candidate)</option>
+          </select>
+          <button class="btn btn-sm" onclick="loadTriage()">🔄 Muat Ulang</button>
+        </div>
+      </div>
+
+      <div id="triage-stage" class="triage-box mt-12">
+        <div class="muted">Memuat antrean review...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 4: BULK IMPORT & DORK OSINT ===================== -->
+  <section id="tab-import" class="tab-panel">
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>📥 Bulk Import (Paste Teks / CSV / Bookmark / Heylink Apa Saja!)</h3>
+        <p class="small muted mb-8">
+          Tempel daftar link, hasil copy-paste Google, export grup Telegram, atau halaman <code>heylink.me</code>/<code>linktr.ee</code> bandar judol. Sistem otomatis mengekstrak URL, menormalisasi persis aturan IMPHNEN, membuang domain aman (Google/Detik/Bank resmi), dan mendeteksi duplikat!
+        </p>
+        <textarea id="import-text" rows="12" placeholder="Tempel daftar domain atau teks berantakan yang mengandung URL di sini...&#10;Contoh:&#10;https://heylink.me/slotgacor88&#10;slotmaxwin77.xyz&#10;gebyar-brimo-2026.site"></textarea>
+        <div class="btn-row mt-12">
+          <button class="btn btn-primary" onclick="doBulkImport()">📥 Ekstrak & Masukkan ke Antrean</button>
+          <button class="btn" onclick="document.getElementById('import-text').value=''">Bersihkan</button>
+        </div>
+        <div id="import-result" class="small mt-12 mono"></div>
+      </div>
+
+      <div class="card">
+        <h3>🎯 Curated Indonesian OSINT Dorks (1-Klik Cari di Google)</h3>
+        <p class="small muted mb-8">
+          Klik <strong>Buka 7 Hari Terakhir</strong> untuk mencari situs segar yang belum diblokir Komdigi, lalu copy URL hasilnya dan paste ke kotak di sebelah kiri!
+        </p>
+        <div id="dorks-list" class="grid" style="gap:10px; max-height: 460px; overflow-y: auto;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 5: DATABASE EXPLORER ===================== -->
+  <section id="tab-urls" class="tab-panel">
+    <div class="card">
+      <div class="flex-between mb-8">
+        <div class="btn-row" style="flex:1;">
+          <input type="text" id="db-search" placeholder="Cari domain / judul / sumber..." style="max-width:260px;" onkeydown="if(event.key==='Enter') loadUrlTable()" />
+          <select id="db-status" onchange="loadUrlTable()" style="width:auto;">
+            <option value="all">Semua Status</option>
+            <option value="verified_ready">verified_ready (Siap Submit)</option>
+            <option value="submitted">submitted (Sudah Disubmit)</option>
+            <option value="valid_confirmed">valid_confirmed (+1 Poin)</option>
+            <option value="live_candidate">live_candidate</option>
+            <option value="needs_review">needs_review</option>
+            <option value="pending">pending (Belum Diverifikasi)</option>
+            <option value="duplicate_imphnen">duplicate_imphnen</option>
+            <option value="rejected_imphnen">rejected_imphnen</option>
+            <option value="blocked_komdigi">blocked_komdigi</option>
+            <option value="parked">parked</option>
+            <option value="dead">dead</option>
+            <option value="rejected_local">rejected_local</option>
+          </select>
+          <select id="db-cat" onchange="loadUrlTable()" style="width:auto;">
+            <option value="all">Semua Kategori</option>
+            <option value="judol">judol</option>
+            <option value="phishing_id">phishing_id</option>
+            <option value="pinjol_ilegal">pinjol_ilegal</option>
+            <option value="scam_id">scam_id</option>
+            <option value="judol_injected">judol_injected</option>
+            <option value="aggregator">aggregator</option>
+          </select>
+          <button class="btn btn-blue" onclick="loadUrlTable()">Cari</button>
+        </div>
+        <div class="btn-row">
+          <a href="/api/export/ready.txt" target="_blank" class="btn btn-sm btn-primary">⬇ Export Ready (.txt)</a>
+          <a href="/api/export/all.csv" target="_blank" class="btn btn-sm">⬇ Export Semua (.csv)</a>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>URL (Canonical)</th>
+              <th>Status / Tier</th>
+              <th>Kategori & Skor</th>
+              <th>Sumber</th>
+              <th>Judul & Alasan</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="urls-tbody"><tr><td colspan="6" class="muted">Memuat...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 6: SETTINGS & WRITE-UP ===================== -->
+  <section id="tab-settings" class="tab-panel">
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>⚙️ Pengaturan AI (DeepSeek Uncensored / Netra Runtime) & VPS</h3>
+        <p class="small muted mb-8">
+          Setelah panitia membagikan akses gratis 7 hari <strong>DeepSeek Uncensored (Netra Runtime)</strong>, cukup tempel Base URL, API Key, dan Nama Model di sini lalu klik Simpan. Tidak perlu edit file kode!
+        </p>
+        <div class="grid" style="gap:10px;">
+          <div>
+            <label class="field-label">Nama Tim / Solo (untuk Write-Up Top 3)</label>
+            <input type="text" id="set-team" placeholder="Contoh: Solo Hunter / Tim Garuda" />
+          </div>
+          <div>
+            <label class="field-label">AI API Base URL (OpenAI-Compatible)</label>
+            <input type="text" id="set-ai-base" placeholder="https://api.netraruntime.com/v1" />
+          </div>
+          <div>
+            <label class="field-label">AI API Key <span id="set-ai-key-hint" class="c-green"></span></label>
+            <input type="password" id="set-ai-key" placeholder="Kosongkan jika tidak ingin mengubah key tersimpan" />
+          </div>
+          <div class="grid grid-2">
+            <div>
+              <label class="field-label">AI Model ID</label>
+              <input type="text" id="set-ai-model" placeholder="deepseek/deepseek-v4.1-flash" />
+            </div>
+            <div>
+              <label class="field-label">URLScan.io API Key (Opsional, Gratis)</label>
+              <input type="password" id="set-urlscan-key" placeholder="Kosongkan jika belum punya" />
+            </div>
+          </div>
+          <div class="grid grid-2">
+            <div>
+              <label class="field-label">HTTP Verifier Concurrency (Aman VPS: 20-35)</label>
+              <input type="number" id="set-ver-conc" min="5" max="60" value="25" />
+            </div>
+            <div>
+              <label class="field-label">Auto-Approve Skor Heuristik (Default: 82)</label>
+              <input type="number" id="set-auto-score" min="65" max="98" value="82" />
+            </div>
+          </div>
+          <div class="btn-row mt-12">
+            <button class="btn btn-primary" onclick="saveSettings()">💾 Simpan Pengaturan</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📝 Generator Write-Up Wajib Top 3 (Otomatis dari Data Real)</h3>
+        <p class="small muted mb-8">
+          Aturan resmi: <strong>3 tim terbaik wajib menyerahkan write-up</strong> setelah pengumuman (14 Des). Generator ini otomatis menyusun laporan teknis & metrik nyata dari databasemu!
+        </p>
+        <div class="btn-row mb-8">
+          <button class="btn btn-primary" onclick="loadWriteup()">✨ Generate Write-Up</button>
+          <button class="btn btn-blue" onclick="copyWriteup()">📋 Salin Markdown</button>
+          <a href="/api/writeup" download="WRITEUP-IMPHNEN-2026.md" class="btn">⬇ Download .md</a>
+        </div>
+        <textarea id="writeup-box" rows="16" placeholder="Klik 'Generate Write-Up' untuk membuat draf laporan lengkap..."></textarea>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="toast"></div>
+
+<script>
+let activeBatchId = null;
+let triageItems = [];
+let triageIdx = 0;
+let certRunning = false;
+let cooldownInterval = null;
+
+// --- Navigation Tabs ---
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = btn.dataset.tab;
+    document.getElementById('tab-' + tab).classList.add('active');
+    if (tab === 'triage') loadTriage();
+    if (tab === 'urls') loadUrlTable();
+    if (tab === 'blitz') loadBatches();
+    if (tab === 'settings') loadSettings();
+  });
+});
+
+function toast(msg, isErr = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = isErr ? 'err' : '';
+  el.style.display = 'block';
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => { el.style.display = 'none'; }, 3600);
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts,
+  });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = text; }
+  if (!res.ok) {
+    throw new Error((data && data.detail) ? data.detail : (typeof data === 'string' ? data : res.statusText));
+  }
+  return data;
+}
+
+// --- Live Countdown (Sab 5 Des 2026 00:00 WIB -> Min 6 Des 2026 00:00 WIB) ---
+function updateCountdown() {
+  const startMs = Date.parse('2026-12-05T00:00:00+07:00');
+  const endMs   = Date.parse('2026-12-06T00:00:00+07:00');
+  const now = Date.now();
+  const label = document.getElementById('cd-label');
+  const timer = document.getElementById('cd-timer');
+  const dot = document.getElementById('cd-dot');
+
+  let diff;
+  if (now < startMs) {
+    label.textContent = 'Submit Dibuka:';
+    diff = startMs - now;
+    dot.className = 'dot warn';
+  } else if (now < endMs) {
+    label.textContent = 'LIVE! Sisa Waktu:';
+    diff = endMs - now;
+    dot.className = 'dot on';
+  } else {
+    label.textContent = 'Submit Ditutup';
+    timer.textContent = 'Verifikasi Panitia';
+    dot.className = 'dot';
+    return;
+  }
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  const pad = n => String(n).padStart(2, '0');
+  timer.textContent = (d > 0 ? d + 'h ' : '') + `${pad(h)}:${pad(m)}:${pad(s)}`;
+}
+setInterval(updateCountdown, 1000);
+updateCountdown();
+
+// --- Stats Polling ---
+async function refreshStats() {
+  try {
+    const s = await api('/api/stats');
+    const st = s.by_status || {};
+    const readyUnbatched = s.ready_unbatched_total || 0;
+    const t1 = (s.ready_unbatched_by_tier || {})['1'] || 0;
+    const t2 = (s.ready_unbatched_by_tier || {})['2'] || 0;
+    const sub = (st.submitted || 0) + (st.valid_confirmed || 0);
+    const rev = (st.needs_review || 0) + (st.live_candidate || 0);
+    const filtered = (st.dead || 0) + (st.parked || 0) + (st.blocked_komdigi || 0) + (st.rejected_local || 0);
+
+    document.getElementById('kpi-ready').textContent = readyUnbatched.toLocaleString();
+    document.getElementById('kpi-t1').textContent = t1.toLocaleString();
+    document.getElementById('kpi-t2').textContent = t2.toLocaleString();
+    document.getElementById('kpi-sub').textContent = sub.toLocaleString();
+    document.getElementById('kpi-valid').textContent = (st.valid_confirmed || 0).toLocaleString();
+    document.getElementById('kpi-dup').textContent = (st.duplicate_imphnen || 0).toLocaleString();
+    document.getElementById('kpi-pending').textContent = (st.pending || 0).toLocaleString();
+    document.getElementById('kpi-ai-pend').textContent = (s.ai_pending || 0).toLocaleString();
+    document.getElementById('kpi-review').textContent = rev.toLocaleString();
+    document.getElementById('kpi-total').textContent = (s.total_urls || 0).toLocaleString();
+    document.getElementById('kpi-filtered').textContent = filtered.toLocaleString();
+
+    document.getElementById('nav-ready').textContent = readyUnbatched;
+    document.getElementById('nav-review').textContent = rev;
+    document.getElementById('nav-total').textContent = s.total_urls || 0;
+    document.getElementById('disk-stat').textContent = `${s.disk_free_gb} / ${s.disk_total_gb} GB`;
+    document.getElementById('db-stat').textContent = s.db_size_mb;
+
+    // CertStream HUD
+    certRunning = !!(s.certstream && s.certstream.running);
+    document.getElementById('cs-dot').className = certRunning ? 'dot on' : 'dot';
+    document.getElementById('cs-status').textContent = certRunning ? 'LIVE' : 'OFF';
+    const csBtn = document.getElementById('btn-cs-toggle');
+    csBtn.textContent = certRunning ? '⏹ Stop CertStream' : '▶ Mulai CertStream 24/7';
+    csBtn.className = certRunning ? 'btn btn-red' : 'btn btn-primary';
+    const cs = (s.certstream && s.certstream.stats) || {};
+    document.getElementById('cs-live-line').textContent =
+      `Certs: ${(cs.certs_seen||0).toLocaleString()} | Match: +${cs.matches_inserted||0} | SAN Pivot: +${cs.san_pivots_inserted||0}` +
+      (s.certstream.last_match ? ` | Terbaru: ${s.certstream.last_match}` : '') +
+      (s.certstream.last_error ? ` | Info: ${s.certstream.last_error}` : '');
+
+    // Active task badges
+    const act = s.active_tasks || {};
+    const dbadge = document.getElementById('disc-running-badge');
+    dbadge.textContent = act.discovery ? 'Sedang Mining...' : 'Siap';
+    dbadge.className = act.discovery ? 'badge b-rev' : 'badge b-mut';
+
+    const vbadge = document.getElementById('ver-running-badge');
+    vbadge.textContent = (act.verify || act.ai) ? 'Sedang Memproses...' : 'Siap';
+    vbadge.className = (act.verify || act.ai) ? 'badge b-ready' : 'badge b-mut';
+
+    document.getElementById('ai-status-line').innerHTML = s.ai_configured
+      ? '<span class="c-green">● AI DeepSeek / Netra Runtime terkonfigurasi dan siap dipakai.</span>'
+      : '<span class="c-amber">● API Key AI belum diisi (Verifier Heuristik Indonesia tetap jalan 100%). Isi di tab Pengaturan saat sudah dapat akses DeepSeek!</span>';
+
+    // Category & Source breakdown
+    const cats = Object.entries(s.by_category || {});
+    document.getElementById('cat-breakdown').innerHTML = cats.length
+      ? cats.map(([k, v]) => `<div>${esc(k).padEnd(16, ' ')} : <strong style="color:var(--text)">${v}</strong></div>`).join('')
+      : 'Belum ada data terverifikasi.';
+
+    const srcs = Object.entries(s.by_source || {});
+    document.getElementById('src-breakdown').innerHTML = srcs.length
+      ? srcs.map(([k, v]) => `<div>${esc(k).padEnd(18, ' ')} : <strong style="color:var(--text)">${v}</strong></div>`).join('')
+      : 'Belum ada kandidat.';
+
+    // Jobs table
+    const jobs = s.jobs || [];
+    document.getElementById('jobs-tbody').innerHTML = jobs.length
+      ? jobs.map(j => `<tr>
+          <td class="mono">${esc(j.job_type)}</td>
+          <td><span class="badge ${j.status==='completed'?'b-ready':j.status==='running'?'b-rev':'b-bad'}">${esc(j.status)}</span></td>
+          <td>${esc(j.summary || '-')}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="3" class="muted">Belum ada job berjalan.</td></tr>';
+  } catch (e) {
+    console.error(e);
+  }
+}
+setInterval(refreshStats, 4000);
+refreshStats();
+
+// --- Discovery & Verifier Triggers ---
+async function toggleCertStream() {
+  try {
+    if (certRunning) {
+      await api('/api/certstream/stop', { method: 'POST' });
+      toast('CertStream dihentikan.');
+    } else {
+      await api('/api/certstream/start', { method: 'POST' });
+      toast('CertStream 24/7 aktif! Memantau sertifikat baru secara real-time.');
+    }
+    refreshStats();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function runDiscover(engine) {
+  try {
+    const r = await api('/api/jobs/discover', { method: 'POST', body: JSON.stringify({ engine }) });
+    toast(r.status === 'already_running' ? r.message : `Discovery (${engine}) dimulai di background!`);
+    refreshStats();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function runVerify(limit, reverify) {
+  try {
+    const r = await api('/api/jobs/verify', { method: 'POST', body: JSON.stringify({ limit, reverify_ready: reverify }) });
+    toast(r.status === 'already_running' ? r.message : `Verifier dimulai (${limit} URL)!`);
+    refreshStats();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function runAI(limit) {
+  try {
+    const r = await api('/api/jobs/ai', { method: 'POST', body: JSON.stringify({ limit }) });
+    toast(r.status === 'already_running' ? r.message : `AI Judge dimulai (${limit} kandidat)!`);
+    refreshStats();
+  } catch (e) { toast(e.message, true); }
+}
+
+// --- Day-0 Blitz Batch 20 ---
+function startCooldown3s() {
+  clearInterval(cooldownInterval);
+  const fill = document.getElementById('cooldown-fill');
+  const txt = document.getElementById('cooldown-text');
+  const start = performance.now();
+  const dur = 3000;
+  fill.classList.add('cooling');
+  cooldownInterval = setInterval(() => {
+    const elapsed = performance.now() - start;
+    const pct = Math.min(100, (elapsed / dur) * 100);
+    fill.style.width = pct + '%';
+    if (elapsed >= dur) {
+      clearInterval(cooldownInterval);
+      fill.classList.remove('cooling');
+      txt.textContent = 'SIAP KIRIM BATCH BERIKUTNYA ✅';
+      txt.className = 'c-green mono';
+    } else {
+      const rem = ((dur - elapsed) / 1000).toFixed(1);
+      txt.textContent = `JEDA ${rem} DETIK...`;
+      txt.className = 'c-amber mono';
+    }
+  }, 60);
+}
+
+async function copyTextSafe(text) {
+  if (!text) return false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  const ta = document.getElementById('blitz-textarea');
+  ta.focus();
+  ta.select();
+  try { return document.execCommand('copy'); } catch { return false; }
+}
+
+async function claimNextBatch() {
+  const tierVal = parseInt(document.getElementById('blitz-tier').value, 10);
+  const catVal = document.getElementById('blitz-cat').value;
+  const lim = parseInt(document.getElementById('blitz-limit').value, 10) || 20;
+  try {
+    const res = await api('/api/blitz/claim', {
+      method: 'POST',
+      body: JSON.stringify({
+        limit: lim,
+        tier: tierVal > 0 ? tierVal : null,
+        category: catVal,
+        exclude_injected: catVal !== 'judol_injected',
+      }),
+    });
+    if (!res.batch_id || !res.urls.length) {
+      toast('Belum ada URL siap submit untuk filter ini! Jalankan Verifier dulu.', true);
+      return;
+    }
+    activeBatchId = res.batch_id;
+    document.getElementById('active-batch-id').textContent = `#${res.batch_id} (${res.urls.length} link)`;
+    document.getElementById('blitz-textarea').value = res.bulk_text;
+    document.getElementById('btn-copy-again').disabled = false;
+    document.getElementById('btn-mark-sub').disabled = false;
+    document.getElementById('btn-release-batch').disabled = false;
+
+    const copied = await copyTextSafe(res.bulk_text);
+    startCooldown3s();
+    toast(copied ? `Batch #${res.batch_id} (${res.urls.length} link) tersalin! Paste ke imphnen.dev!` : `Batch #${res.batch_id} siap — tekan Ctrl/Cmd+C untuk salin.`);
+    loadBatches();
+    refreshStats();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function copyCurrentBatch() {
+  const txt = document.getElementById('blitz-textarea').value;
+  const ok = await copyTextSafe(txt);
+  toast(ok ? 'Tersalin ke clipboard!' : 'Tekan Ctrl/Cmd+C pada kotak teks.');
+}
+
+async function markActiveSubmitted() {
+  if (!activeBatchId) return;
+  try {
+    await api(`/api/blitz/batches/${activeBatchId}/submitted`, { method: 'POST' });
+    toast(`Batch #${activeBatchId} ditandai SUDAH DISUBMIT!`);
+    activeBatchId = null;
+    document.getElementById('active-batch-id').textContent = '-';
+    document.getElementById('blitz-textarea').value = '';
+    document.getElementById('btn-copy-again').disabled = true;
+    document.getElementById('btn-mark-sub').disabled = true;
+    document.getElementById('btn-release-batch').disabled = true;
+    loadBatches();
+    refreshStats();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function releaseActiveBatch() {
+  if (!activeBatchId) return;
+  try {
+    await api(`/api/blitz/batches/${activeBatchId}/release`, { method: 'POST' });
+    toast(`Batch #${activeBatchId} dikembalikan ke antrean.`);
+    activeBatchId = null;
+    document.getElementById('active-batch-id').textContent = '-';
+    document.getElementById('blitz-textarea').value = '';
+    document.getElementById('btn-copy-again').disabled = true;
+    document.getElementById('btn-mark-sub').disabled = true;
+    document.getElementById('btn-release-batch').disabled = true;
+    loadBatches();
+    refreshStats();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function loadBatches() {
+  try {
+    const res = await api('/api/blitz/batches');
+    const el = document.getElementById('batches-list');
+    if (!res.batches.length) {
+      el.innerHTML = '<span class="muted">Belum ada batch diambil.</span>';
+      return;
+    }
+    el.innerHTML = res.batches.slice(0, 8).map(b => `
+      <div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;background:var(--bg2);">
+        <div class="flex-between">
+          <strong>Batch #${b.id} (${b.url_count} link)</strong>
+          <span class="badge ${b.status==='submitted'?'b-sub':b.status==='claimed'?'b-rev':'b-mut'}">${esc(b.status)}</span>
+        </div>
+        <div class="mt-12" style="max-height:130px;overflow-y:auto;">
+          ${(b.urls||[]).map(u => `
+            <div class="flex-between" style="padding:3px 0;border-bottom:1px dashed var(--border);">
+              <span class="mono" style="font-size:11.5px;">${esc(u.canonical_key)}</span>
+              <span class="btn-row" style="gap:4px;">
+                <span class="badge b-mut">${esc(u.status)}</span>
+                <button class="btn btn-sm btn-primary" onclick="quickMark(${u.id},'valid_confirmed')">+1</button>
+                <button class="btn btn-sm btn-amber" onclick="quickMark(${u.id},'duplicate_imphnen')">Dup</button>
+                <button class="btn btn-sm btn-red" onclick="quickMark(${u.id},'rejected_imphnen')">Tolak</button>
+              </span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+  } catch (e) { console.error(e); }
+}
+
+async function quickMark(id, status) {
+  try {
+    await api(`/api/urls/${id}/status`, { method: 'POST', body: JSON.stringify({ status }) });
+    toast(`Status URL #${id} → ${status}`);
+    loadBatches();
+    refreshStats();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function testNormalize() {
+  const url = document.getElementById('norm-input').value.trim();
+  if (!url) return;
+  const res = await api('/api/normalize-test', { method: 'POST', body: JSON.stringify({ url }) });
+  const box = document.getElementById('norm-result');
+  if (!res.valid) {
+    box.innerHTML = `<span class="c-red">TIDAK VALID: ${esc(res.error)}</span>`;
+    return;
+  }
+  box.textContent =
+    `Bentuk Catat (IMPHNEN): ${res.canonical_key}\n` +
+    `URL Submit Bersih     : ${res.submit_url}\n` +
+    `Root Domain           : ${res.root_domain} | Domain Aman: ${res.is_safe_domain ? 'YA (DIABAIKAN)' : 'Tidak'}\n` +
+    `Skor Domain           : ${res.domain_score}/100 (${res.category_guess})\n` +
+    `Sudah di DB Kamu?     : ${res.already_in_db ? 'YA (status: ' + res.db_status + ')' : 'BELUM (Unik!)'}`;
+}
+
+// --- Triage Keyboard Workflow ---
+async function loadTriage() {
+  const st = document.getElementById('triage-filter').value;
+  const res = await api(`/api/urls?status=${encodeURIComponent(st)}&limit=100`);
+  triageItems = res.items || [];
+  triageIdx = 0;
+  renderTriage();
+}
+
+function renderTriage() {
+  const stage = document.getElementById('triage-stage');
+  if (!triageItems.length || triageIdx >= triageItems.length) {
+    stage.innerHTML = '<div class="c-green"><strong>Mantap! Antrean review kosong.</strong> Jalankan Verifier atau AI Judge untuk memproses kandidat baru.</div>';
+    return;
+  }
+  const u = triageItems[triageIdx];
+  const tags = (u.evidence_tags || []).map(t => `<span class="badge b-mut">${esc(t)}</span>`).join(' ');
+  stage.innerHTML = `
+    <div class="flex-between mb-8">
+      <div class="mono" style="font-size:16px;font-weight:800;color:#60a5fa;">${esc(u.submit_url)}</div>
+      <div class="btn-row">
+        <span class="badge b-t${u.tier}">Tier ${u.tier}</span>
+        <span class="badge b-rev">${esc(u.category)}</span>
+        <span class="badge b-ready">Skor: ${u.heuristic_score}/100</span>
+        <span class="small muted">(${triageIdx + 1} / ${triageItems.length})</span>
+      </div>
+    </div>
+    <div class="small mb-8">
+      <strong>Judul:</strong> ${esc(u.page_title || '(kosong)')}<br/>
+      <strong>Sumber:</strong> <span class="mono">${esc(u.source)}</span> · <strong>HTTP:</strong> ${esc(u.http_status || '-')} · <strong>Final URL:</strong> <span class="mono">${esc(u.final_url || '-')}</span><br/>
+      <strong>Alasan / AI:</strong> ${esc(u.ai_reason || '-')} ${u.ai_verdict ? `(AI: ${u.ai_verdict} ${u.ai_confidence}%)` : ''}
+    </div>
+    <div class="mb-8">${tags}</div>
+    <div class="snippet-box">${esc(u.page_snippet || '(Tidak ada cuplikan teks)')}</div>
+    <div class="btn-row mt-16">
+      <button class="btn btn-primary" onclick="triageAction('verified_ready', null)">✅ Approve → Siap Submit [A]</button>
+      <button class="btn btn-blue" onclick="triageAction('verified_ready', 1)">🔥 Approve + Set Tier 1 [1]</button>
+      <button class="btn btn-red" onclick="triageAction('rejected_local', null)">❌ Tolak (Bukan Ilegal) [X]</button>
+      <button class="btn" onclick="triageNext()">⏭ Lewati [N]</button>
+    </div>
+  `;
+}
+
+async function triageAction(status, tier) {
+  if (!triageItems.length || triageIdx >= triageItems.length) return;
+  const u = triageItems[triageIdx];
+  await api(`/api/urls/${u.id}/status`, { method: 'POST', body: JSON.stringify({ status, tier }) });
+  toast(`${u.canonical_key} → ${status}`);
+  triageItems.splice(triageIdx, 1);
+  renderTriage();
+  refreshStats();
+}
+function triageNext() {
+  if (triageIdx < triageItems.length - 1) triageIdx++;
+  else triageIdx = 0;
+  renderTriage();
+}
+
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('tab-triage').classList.contains('active')) return;
+  if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'a') triageAction('verified_ready', null);
+  else if (k === '1') triageAction('verified_ready', 1);
+  else if (k === 'x') triageAction('rejected_local', null);
+  else if (k === 'n') triageNext();
+});
+
+// --- Bulk Import & Curated Dorks ---
+async function doBulkImport() {
+  const text = document.getElementById('import-text').value;
+  if (!text.trim()) { toast('Tempel URL atau teks dulu!', true); return; }
+  try {
+    const res = await api('/api/import', { method: 'POST', body: JSON.stringify({ text, source: 'manual_import' }) });
+    document.getElementById('import-result').innerHTML =
+      `<span class="c-green">Berhasil!</span> Diekstrak: ${res.extracted} · <strong>Baru masuk: +${res.inserted}</strong> · Duplikat lokal: ${res.duplicates} · Diabaikan (domain aman): ${res.skipped_safe}`;
+    toast(`+${res.inserted} URL unik baru masuk antrean!`);
+    refreshStats();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function loadDorks() {
+  const res = await api('/api/dorks');
+  document.getElementById('dorks-list').innerHTML = (res.dorks || []).map((d, i) => {
+    const g7 = 'https://www.google.com/search?tbs=qdr:w&q=' + encodeURIComponent(d.query);
+    const g24 = 'https://www.google.com/search?tbs=qdr:d&q=' + encodeURIComponent(d.query);
+    return `
+      <div style="border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--bg2);">
+        <div class="small muted">${esc(d.category)}</div>
+        <div style="font-weight:700;margin:2px 0;">${esc(d.label)}</div>
+        <div class="mono small muted" style="word-break:break-all;margin:4px 0;">${esc(d.query)}</div>
+        <div class="small" style="color:#a7f3d0;margin-bottom:8px;">💡 ${esc(d.tip)}</div>
+        <div class="btn-row">
+          <a href="${g24}" target="_blank" rel="noopener" class="btn btn-sm btn-primary">🔍 Google 24 Jam</a>
+          <a href="${g7}" target="_blank" rel="noopener" class="btn btn-sm btn-blue">🔍 Google 7 Hari</a>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+loadDorks();
+
+// --- Database Explorer ---
+async function loadUrlTable() {
+  const q = document.getElementById('db-search').value;
+  const st = document.getElementById('db-status').value;
+  const cat = document.getElementById('db-cat').value;
+  const res = await api(`/api/urls?status=${encodeURIComponent(st)}&category=${encodeURIComponent(cat)}&search=${encodeURIComponent(q)}&limit=120`);
+  const tb = document.getElementById('urls-tbody');
+  if (!res.items.length) {
+    tb.innerHTML = '<tr><td colspan="6" class="muted">Tidak ada data cocok.</td></tr>';
+    return;
+  }
+  tb.innerHTML = res.items.map(u => {
+    const stCls = u.status === 'verified_ready' || u.status === 'valid_confirmed' ? 'b-ready'
+                : u.status === 'submitted' ? 'b-sub'
+                : u.status === 'needs_review' || u.status === 'live_candidate' ? 'b-rev'
+                : 'b-mut';
+    return `<tr>
+      <td class="mono" style="max-width:260px;word-break:break-all;">${esc(u.submit_url)}</td>
+      <td><span class="badge ${stCls}">${esc(u.status)}</span> <span class="badge b-t${u.tier}">T${u.tier}</span></td>
+      <td><span class="badge b-mut">${esc(u.category)}</span> <strong class="mono">${u.heuristic_score}</strong></td>
+      <td class="mono small">${esc(u.source)}</td>
+      <td class="small" style="max-width:300px;"><strong>${esc((u.page_title||'').slice(0,70))}</strong><div class="muted">${esc(u.ai_reason||'')}</div></td>
+      <td class="btn-row" style="gap:4px;">
+        <button class="btn btn-sm btn-primary" onclick="tableSetStatus(${u.id},'verified_ready')">Ready</button>
+        <button class="btn btn-sm btn-red" onclick="tableSetStatus(${u.id},'rejected_local')">Tolak</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function tableSetStatus(id, status) {
+  await api(`/api/urls/${id}/status`, { method: 'POST', body: JSON.stringify({ status }) });
+  toast(`URL #${id} → ${status}`);
+  loadUrlTable();
+  refreshStats();
+}
+
+// --- Settings & Write-Up ---
+async function loadSettings() {
+  const s = await api('/api/settings');
+  document.getElementById('set-team').value = s.team_name || '';
+  document.getElementById('set-ai-base').value = s.ai_api_base || '';
+  document.getElementById('set-ai-model').value = s.ai_model || '';
+  document.getElementById('set-ver-conc').value = s.verify_concurrency || 25;
+  document.getElementById('set-auto-score').value = s.auto_approve_heuristic_score || 82;
+  document.getElementById('set-ai-key-hint').textContent = s.ai_api_key_set ? `(Tersimpan: ${s.ai_api_key_preview})` : '(Belum diisi)';
+}
+
+async function saveSettings() {
+  try {
+    await api('/api/settings', {
+      method: 'POST',
+      body: JSON.stringify({
+        team_name: document.getElementById('set-team').value,
+        ai_api_base: document.getElementById('set-ai-base').value,
+        ai_api_key: document.getElementById('set-ai-key').value,
+        ai_model: document.getElementById('set-ai-model').value,
+        urlscan_api_key: document.getElementById('set-urlscan-key').value,
+        verify_concurrency: parseInt(document.getElementById('set-ver-conc').value, 10) || 25,
+        auto_approve_heuristic_score: parseInt(document.getElementById('set-auto-score').value, 10) || 82,
+      }),
+    });
+    document.getElementById('set-ai-key').value = '';
+    document.getElementById('set-urlscan-key').value = '';
+    toast('Pengaturan berhasil disimpan!');
+    loadSettings();
+    refreshStats();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function loadWriteup() {
+  const res = await fetch('/api/writeup');
+  document.getElementById('writeup-box').value = await res.text();
+  toast('Write-Up Top 3 berhasil digenerate dari statistik live!');
+}
+
+async function copyWriteup() {
+  const txt = document.getElementById('writeup-box').value;
+  if (!txt) { await loadWriteup(); }
+  try {
+    await navigator.clipboard.writeText(document.getElementById('writeup-box').value);
+    toast('Markdown Write-Up tersalin!');
+  } catch { toast('Tekan Ctrl/Cmd+A lalu Ctrl/Cmd+C pada kotak teks.'); }
+}
+</script>
+</body>
+</html>

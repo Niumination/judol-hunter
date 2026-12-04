@@ -1,0 +1,25 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+data/
+*.db
+*.db-wal
+*.db-shm
+.DS_Store
+WRITEUP-*.md
+
+# Hackathon 303 toolkit — never track generated evidence / scraped secrets
+arena303/data/
+arena303/**/__pycache__/
+arena303/**/*.pyc
+# safety: secrets never tracked
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.db
+*.db-wal
+*.db-shm
