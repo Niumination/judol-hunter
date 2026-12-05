@@ -207,3 +207,33 @@ Isi dossier contoh per halaman:
 | 8 | Tabel laporan abuse (hosting, registrar, Cloudflare) dengan ref ID, screenshot tiket, status efek saat submit (baseline indeks, DNS, Play Store), penutup |
 
 Di contoh asli, halaman 7 berisi pemeriksaan `.env`/`.git`/log untuk item DEEP_*. Item itu tidak dipakai di imphnen.dev.
+
+
+## Kondisi aktual tim Niumination di VPSbaik
+
+> Ditambahkan tim pada 2026-12-06 00:14 WIB. Bagian di atas adalah teks
+> panitia apa adanya; bila ada perbedaan, Handbook panitia yang berlaku.
+
+- Folder kerja: `/home/ubuntu/Niumination-VpsBaik/Judol-Hunter`, repo publik
+  `https://github.com/Niumination/judol-hunter.git` (branch lokal `master`,
+  HEAD remote `main`, push: `git push origin master:main`).
+- `judol-hunter.service` active dengan 7 timer; database berisi 44.968 URL
+  dan enrichment arena303 berisi 3.608 baris.
+- Tiga dossier DRAFT siap: `7sistersfoundation.pages.dev`,
+  `bandarslot367.one`, dan `akongkpi.com` (masing-masing 20 poin klaim).
+  Validator `arena303/validate_submission.py` semua PASS pada
+  2026-12-06 00:14 WIB, dengan catatan `found_at` berumur 23,7 jam saat itu —
+  regenerasi dossier dengan `found_at` re-discovery terbaru sebelum submit
+  bila sudah melewati 24 jam.
+- Akses AI: key Netra terpasang di `.env` (`AI_API_KEY`/`NETRA_API_KEY`, tidak
+  masuk git) dan sebagai provider OpenCode `netra-runtime`. Model
+  `deepseek/deepseek-v4.1-flash:uncensored`; limit context 1048576 dan output
+  131072 diambil dari probe `/models` Netra. Uji langsung
+  `bash arena303/test-netra.sh` membalas HTTP 200. Uji `opencode run` lewat
+  provider ini sempat membalas 502 dari upstream saat retry (timeout uji
+  90 detik), jadi jalur CLI belum dinyatakan lulus — cek dengan
+  `test-netra.sh` bila menemui 502 lagi.
+- `ai_used` pada claims.json dossier menyebut model dan kanal Netra di atas,
+  sesuai syarat penilaian. Item `DEEP_ENV` tidak dipakai di imphnen.dev.
+- Submit tetap manual melalui dashboard resmi dengan jeda 5 menit;
+  tidak ada auto-submit atau auto-takedown.

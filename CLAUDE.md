@@ -1,4 +1,4 @@
-# Hackathon 303: konteks proyek
+# Hackathon 303: konteks proyek (disesuaikan lokal)
 
 Folder ini dipakai tim peserta Hackathon 303 (IMPHNEN, 5–6 Desember 2026).
 Info lengkap soal hackathon, isi submission, daftar item_code, dan contoh
@@ -11,3 +11,14 @@ Ringkasnya, satu submission terdiri dari:
 
 Kirim lewat halaman Submit di imphnen.dev/hackaton-anti-judol. Contoh
 `claims.json` dan dossier PDF bisa diunduh di halaman itu.
+
+## Kondisi aktual di folder ini (per 2026-12-06 00:14 WIB)
+
+- Folder kerja: `/home/ubuntu/Niumination-VpsBaik/Judol-Hunter` (repo
+  `Niumination/judol-hunter`, branch lokal `master`, push ke remote `main`).
+- Aturan lokal VPS (path, push, secret) ada di `AGENTS.vps-local.md`;
+  kesiapan Netra dirinci di `arena303/NETRA-PREPARED.md`.
+- Key Netra hanya di `.env` lokal dan provider OpenCode `netra-runtime`;
+  jangan dicetak atau di-commit. Uji: `bash arena303/test-netra.sh`.
+- Sebelum submit: `.venv/bin/python arena303/validate_submission.py`
+  harus tanpa FAIL, dan `found_at` harus hasil re-discovery <24 jam.

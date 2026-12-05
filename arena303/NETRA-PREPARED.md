@@ -49,3 +49,17 @@ Status: **key Netra terpasang di `.env` dan terverifikasi HTTP 200** (berlaku sa
   contoh curl di bawahnya memakai placeholder `$NETRA_API_KEY`. Key sudah ditulis ke `AI_API_KEY` dan
   `NETRA_API_KEY` di `.env` (mode 600, tidak masuk git) dan `test-netra.sh` membalas HTTP 200 untuk
   model `deepseek/deepseek-v4.1-flash:uncensored`.
+
+
+## Update provider OpenCode (2026-12-06 00:15 WIB)
+
+- Provider `netra-runtime` ditambahkan ke `~/.config/opencode/opencode.json`
+  (backup `opencode.json.bak-netra-20261205T171528Z`) dengan key yang sama
+  dari `.env` Judol-Hunter. `opencode models` menampilkan
+  `netra-runtime/deepseek/deepseek-v4.1-flash:uncensored`.
+- Limit diambil dari probe `/models` Netra: context 1048576, output 131072.
+- Uji `opencode run --model netra-runtime/deepseek/deepseek-v4.1-flash:uncensored`
+  mencapai endpoint Netra tetapi upstream membalas 502 saat retry dan uji
+  berhenti pada timeout 90 detik. Jalur langsung `test-netra.sh` (curl) tetap
+  HTTP 200, jadi pemakaian AI lewat kode Judol-Hunter tidak terpengaruh;
+  jalur CLI OpenCode run belum dinyatakan lulus sampai membalas bersih.
