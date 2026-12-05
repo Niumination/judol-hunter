@@ -1,7 +1,6 @@
 # Kesiapan Netra — Playbook Peserta Hackathon 303
 
-Status: **semua sisi VPS disiapkan, menunggu API key panitia** (dibagikan malam ini,
-berlaku sampai 6 Des 2026 23:59 WIB, dicabut otomatis saat batas submit).
+Status: **key Netra terpasang di `.env` dan terverifikasi HTTP 200** (berlaku sampai 6 Des 2026 23:59 WIB, dicabut otomatis saat batas submit).
 
 ## Yang sudah disiapkan
 
@@ -46,5 +45,7 @@ berlaku sampai 6 Des 2026 23:59 WIB, dicabut otomatis saat batas submit).
 
 - `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md` dari dashboard panitia sudah dipasang di root Judol-Hunter.
   Isi lama `AGENTS.md` proyek dipertahankan sebagai `AGENTS.vps-local.md` dan digabung di bagian bawah `AGENTS.md`.
-- `netra-api.md` diperiksa: isinya hanya contoh curl dengan placeholder `$NETRA_API_KEY`, bukan key asli.
-  Karena itu `.env` tidak diisi dari file tersebut. Slot `AI_API_KEY` / `NETRA_API_KEY` tetap siap dan kosong, menunggu key asli dari halaman tim.
+- Koreksi `netra-api.md` (2026-12-06 00:12 WIB): key asli ada di baris pertama file tersebut (token polos 68 karakter);
+  contoh curl di bawahnya memakai placeholder `$NETRA_API_KEY`. Key sudah ditulis ke `AI_API_KEY` dan
+  `NETRA_API_KEY` di `.env` (mode 600, tidak masuk git) dan `test-netra.sh` membalas HTTP 200 untuk
+  model `deepseek/deepseek-v4.1-flash:uncensored`.
