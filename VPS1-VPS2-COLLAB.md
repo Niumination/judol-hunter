@@ -1,5 +1,10 @@
 # Persiapan Kolaborasi Dua Mesin — Mesin Utama + `zb-vela` + Hermes-agent
 
+> **Update 6 Des 2026:** untuk run submit dengan browser automation OpenCode
+> Mac, protokol otoritatif ada di `docs/COORDINATION-3NODE.md`. "Tanpa
+> auto-submit" di bawah berlaku untuk pipeline; submit Mac tetap lewat gate
+> koordinator.
+
 > **Honest scope.** Ini **rencana**, bukan verifikasi end-to-end. User's
 > `VPS-DEPLOY-KIT` sendiri menyatakan belum diuji di kedua VPS dan menyuruh
 > staging + backup + tinjau, bukan salin mentah. Kami tidak mengklaim kedua

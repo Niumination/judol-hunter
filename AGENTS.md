@@ -3,7 +3,8 @@
 Pipeline OSINT pasif + dashboard FastAPI + toolkit dossier `arena303` untuk
 lomba IMPHNEN "Berantas Web Ilegal" (5–6 Des 2026). Semua akses ke situs target
 **read-only**: tanpa login, transaksi, eksploitasi, atau modifikasi target.
-Tidak ada auto-submit dan tidak ada auto-takedown; submit tetap manual.
+Submission dijalankan OpenCode Mac di bawah gate koordinator
+(`docs/COORDINATION-3NODE.md`); tidak ada submit liar dan tidak ada auto-takedown.
 
 ## Aturan keras
 
@@ -40,6 +41,21 @@ CLI utama (`cli.py`):
 
 Dashboard tidak punya autentikasi. `run.sh` membuka `0.0.0.0:8080`; akses aman
 lewat SSH tunnel `ssh -L 8080:127.0.0.1:8080 user@vps`.
+
+## Koordinasi 3 mesin (run submit)
+
+- `docs/COORDINATION-3NODE.md` adalah protokol otoritatif: VPS = koordinator,
+  evidence, queue, validator; OpenCode Mac = browser submitter; Hermes
+  `zb-vela` = audit/dokumentasi (read-only).
+- Bangun queue dari dossier tervalidasi:
+  `.venv/bin/python arena303/coord_build.py --top 60 --team Niumination`.
+  Output gitignored di `arena303/data/coord/` (`queue.jsonl`, `backup.jsonl`,
+  `manifest.json`, `outbox/`).
+- Hanya Mac yang menulis receipt; VPS hanya menulis queue/manifest. Jangan
+  mengedit `queue.jsonl` dari Mac.
+- Mac wajib baseline dashboard sebelum submit pertama; jangan menebak mode form.
+- Jangan pakai `VPS-DEPLOY-KIT/ops/submission_queue.py` sebagai timer: gate-nya
+  sengaja dinonaktifkan. Jam submit otoritatif ada di state Mac.
 
 ## Tes & verifikasi
 

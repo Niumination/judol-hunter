@@ -1,5 +1,10 @@
 # Playbook Submission — Hackathon Berantas Web Ilegal (IMPHNEN 2026)
 
+> **Update 6 Des 2026:** untuk run dengan browser automation OpenCode Mac,
+> lihat `docs/COORDINATION-3NODE.md`. Playbook ini tetap berlaku untuk aturan
+> link, normalisasi, dan larangan; "tanpa auto-submit" berarti tanpa submit
+> liar — Mac submit lewat gate koordinator.
+
 **Untuk:** Peserta / Tim **Solo Hunter**
 **Status:** Judol-Hunter aktif 24/7 di VPS, autopilot berjalan, tidak ada auto-submit.
 **Dibuat:** 2026-11-30

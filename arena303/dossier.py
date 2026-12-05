@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
@@ -186,7 +187,8 @@ def _P(text: str, style: ParagraphStyle, anchor: str | None = None) -> Paragraph
 
 
 def _table(rows: list[list[str]], widths: list[float], small: ParagraphStyle) -> Table:
-    data = [[Paragraph(str(c), small) if i else Paragraph(f"<b>{c}</b>", small) for c in row]
+    data = [[Paragraph(escape(str(c)), small) if i else Paragraph(f"<b>{escape(str(c))}</b>", small)
+             for c in row]
             for i, row in enumerate(rows)]
     t = Table(data, colWidths=widths, repeatRows=1)
     t.setStyle(TableStyle([
