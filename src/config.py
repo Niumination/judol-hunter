@@ -31,7 +31,7 @@ class AppConfig:
     port: int = int(os.getenv("PORT", "8080"))
     db_path: str = os.getenv("DB_PATH", str(PROJECT_ROOT / "data" / "hunter.db"))
     ai_api_base: str = os.getenv("AI_API_BASE", "https://api.netra.sh/v1")
-    ai_api_key: str = os.getenv("AI_API_KEY", "")
+    ai_api_key: str = os.getenv("AI_API_KEY", "") or os.getenv("NETRA_API_KEY", "")
     ai_model: str = os.getenv("AI_MODEL", "deepseek/deepseek-v4.1-flash:uncensored")
     ai_concurrency: int = int(os.getenv("AI_CONCURRENCY", "4"))
     urlscan_api_key: str = os.getenv("URLSCAN_API_KEY", "")

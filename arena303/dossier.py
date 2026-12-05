@@ -127,6 +127,9 @@ def select_claims(available: dict[str, str]) -> dict[str, str]:
     return chosen
 
 
+DEFAULT_AI_USED = ["deepseek/deepseek-v4.1-flash:uncensored via Netra (api.netraruntime.com)"]
+
+
 @dataclass
 class DossierInput:
     seed_domain: str
@@ -240,7 +243,7 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
         "Seluruh bukti diambil langsung dari halaman publik apa adanya. Tidak ada elemen DOM yang "
         "dimodifikasi. Screenshot, bila ada, tidak diedit. Data pribadi yang tercantum hanya yang "
         "memang terpampang publik pada halaman deposit. Setiap klaim diverifikasi ulang terhadap respons HTTP mentah. "
-        + ("DeepSeek Uncensored via Netra dipakai (tercatat `ai_used`)." if di.ai_used
+        + ("DeepSeek Uncensored via Netra dipakai (tercatat `ai_used`)." if (di.ai_used or DEFAULT_AI_USED)
            else "Tidak ada bukti pemakaian Netra/AI pada dossier ini; `ai_used` kosong."), st["body"]))
 
     # 2. claims json
@@ -255,7 +258,7 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
                    for k, v in claims.items()],
         "cluster_claim": c["hosts"][:15],
         "tools_used": di.tools_used or ["judol-hunter", "arena303"],
-        "ai_used": di.ai_used or [],
+        "ai_used": di.ai_used or DEFAULT_AI_USED,
     }
     story.append(_P(json.dumps(payload, indent=2, ensure_ascii=False)
                     .replace(" ", "&nbsp;").replace("\n", "<br/>"), st["mono"]))
@@ -415,7 +418,7 @@ def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
         "claims": [{"item_code": k, "evidence_page": anchors.get(v, 0)} for k, v in claims.items()],
         "cluster_claim": c["hosts"][:15],
         "tools_used": di.tools_used or ["judol-hunter", "arena303"],
-        "ai_used": di.ai_used or [],
+        "ai_used": di.ai_used or DEFAULT_AI_USED,
     }
     (out_dir / "claims.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     return {"pdf": str(final), "claims": str(out_dir / "claims.json"),

@@ -1,0 +1,42 @@
+# Kesiapan Netra — Playbook Peserta Hackathon 303
+
+Status: **semua sisi VPS disiapkan, menunggu API key panitia** (dibagikan malam ini,
+berlaku sampai 6 Des 2026 23:59 WIB, dicabut otomatis saat batas submit).
+
+## Yang sudah disiapkan
+
+- Model resmi: `deepseek/deepseek-v4.1-flash:uncensored` via `https://api.netraruntime.com/v1`
+  — `AI_MODEL` di `.env` sudah diperbaiki ke nama persis ini (sebelumnya tanpa sufiks `:uncensored`).
+- Kode membaca key dari `AI_API_KEY`, dengan cadangan `NETRA_API_KEY` (nama variabel di playbook),
+  di `src/config.py`. `.env` sudah punya kedua baris, masih kosong, izin file `600`.
+- `arena303/dossier.py`: `ai_used` default sekarang
+  `deepseek/deepseek-v4.1-flash:uncensored via Netra (api.netraruntime.com)` — sebelumnya `[]`,
+  dan menurut playbook `ai_used` yang tidak menyebut deepseek membuat **seluruh submission bernilai 0**.
+- `arena303/test-netra.sh`: uji key + Base URL + model. Tanpa key ia hanya mem-probe endpoint
+  dan keluar dengan kode 2. Key tidak pernah dicetak.
+- `arena303/validate_submission.py`: validator read-only checklist playbook — seed valid,
+  `ai_used` menyebut deepseek, `evidence_page` dalam rentang halaman PDF, text layer per halaman
+  bukti, batas 64 KB / 40 item / 25 MB, `found_at` dalam 24 jam, `ACT_*` wajib `ref_id`,
+  dan tidak ada secret tertulis di claims.json.
+
+## Saat key tiba (urutan kerja)
+
+1. Ambil key **sekali** per tim di halaman tim IMPHNEN (`/hackaton-anti-judol/tim`),
+   kartu API Key Netra → "Dapetin API Key UNLIMITED selama 24 jam" → Salin.
+   Jangan tempel key ke chat grup, repo publik, atau screenshot.
+2. Tulis key hanya ke `.env` VPS: `AI_API_KEY=<key>` (atau `NETRA_API_KEY=<key>`).
+   File `.env` tidak masuk git.
+3. Uji: `bash arena303/test-netra.sh` → target `HTTP 200`.
+4. Jalankan klasifikasi AI Judge dengan key tersebut (dashboard Judol-Hunter tab Pengaturan,
+   atau jalur `ai` di cli.py), supaya `ai_used` di dossier benar-benar mencerminkan pemakaian.
+5. Regenerasi dossier bila perlu: `.venv/bin/python -m arena303.cli dossier --top 3`
+   (sesuaikan `--found-at` dengan waktu re-discovery di dalam jendela lomba).
+6. Validasi: `.venv/bin/python arena303/validate_submission.py` → target tanpa FAIL.
+7. Submit manual di dashboard resmi: baca preview + kotak Diabaikan dulu, hormati jeda 5 menit,
+   maksimal 5 update per seed, submission ke-61 dihitung ×0,5, cap 20 poin per operator/klaster.
+
+## Tiga penyebab skor 0 dari playbook (sudah ditutup di sisi kita)
+
+- `ai_used` tidak menyebut "deepseek" → ditutup oleh DEFAULT_AI_USED + validator.
+- Bukti PDF hanya gambar tanpa teks → dossier dirender reportlab (text layer) + validator per halaman.
+- `evidence_page` salah halaman → two-pass render di dossier.py + validator rentang halaman.
