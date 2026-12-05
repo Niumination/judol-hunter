@@ -176,6 +176,12 @@ def test_merge(number: int, head: str) -> tuple[bool, str, str]:
 
 def review_one(pr: dict, do_merge: bool) -> dict:
     number = int(pr["number"])
+    view = gh_json(
+        "pr", "view", str(number), "--repo", REPO, "--json",
+        "number,title,author,headRefName,isDraft,mergeable,mergeStateStatus,url,additions,deletions,changedFiles",
+    )
+    if isinstance(view, dict):
+        pr = {**pr, **view}
     head = str(pr.get("headRefName", ""))
     author = (pr.get("author") or {}).get("login", "") if isinstance(pr.get("author"), dict) else str(pr.get("author", ""))
     result = {

@@ -44,7 +44,9 @@ def sha256_file(path: Path) -> str:
 
 def scan_secrets(data: bytes) -> list[str]:
     text = data.decode("utf-8", "replace")
-    return sorted({m.group(0) for m in SECRET_RE.finditer(text)})
+    matches = sorted({m.group(0) for m in SECRET_RE.finditer(text)})
+    # Placeholders like AI_API_KEY="sk-<API_KEY>" or empty values are not leaks.
+    return [s for s in matches if not re.search(r"[<>]|\.\.\.|xxx", s, re.I)]
 
 
 def _validate_json(data: bytes) -> list[str]:
