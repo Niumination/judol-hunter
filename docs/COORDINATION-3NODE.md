@@ -302,6 +302,12 @@ minta keputusan operator sebelum submit pertama.
 - `arena303/takedown_guard.py --notify` berjalan tiap 2 jam dan hanya
   menghitung hasil nyata (`ref_id`/ack/effect). Jika belum ada hasil, guard
   mengirim pengingat tiap 2 jam; jika hasil masuk, guard mengirim sekali.
+- `arena303/pr_review.py --merge --notify` berjalan tiap 5 menit: gate
+  owner/branch, path terlarang, secret scan, report valid, dan merge-tree test.
+  Merge squash; tidak force-push; restart dashboard hanya jika kode berubah.
+- `arena303/taildrop_checker.py --notify` berjalan tiap 2 menit: menerima
+  Taildrop, validasi `report_validate.py`, menaruh accepted/rejected di
+  `arena303/data/reports/`, dan menyalin receipt ke `coord/inbox/`.
 - Pembagian agar tidak bentrok: watcher PR tiap 2 menit dengan heartbeat
   takedown dimatikan; guard hasil tiap 2 jam; state/lock terpisah; tidak ada
   auto-takedown dan tidak ada auto-merge.

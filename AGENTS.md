@@ -62,6 +62,13 @@ lewat SSH tunnel `ssh -L 8080:127.0.0.1:8080 user@vps`.
 - Guard hasil takedown: `.venv/bin/python arena303/takedown_guard.py --notify`;
   timer `judol-takedown-guard.timer` tiap 2 jam. Guard hanya menghitung
   `ref_id`/ack/effect nyata, terpisah dari watcher PR, dan tidak auto-takedown.
+- Auto-review/merge PR: `.venv/bin/python arena303/pr_review.py --merge --notify`;
+  timer `judol-pr-review.timer` tiap 5 menit. Gate: owner/branch, tanpa path
+  terlarang, secret scan, report valid, merge-tree test pass; merge squash,
+  tanpa force-push.
+- Penerima laporan Taildrop: `.venv/bin/python arena303/taildrop_checker.py --notify`;
+  timer `judol-taildrop-checker.timer` tiap 2 menit. Validasi lewat
+  `arena303/report_validate.py`; accepted/rejected di `arena303/data/reports/`.
 - Jangan pakai `VPS-DEPLOY-KIT/ops/submission_queue.py` sebagai timer: gate-nya
   sengaja dinonaktifkan. Jam submit otoritatif ada di state Mac.
 

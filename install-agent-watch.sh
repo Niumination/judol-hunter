@@ -77,10 +77,72 @@ Unit=judol-takedown-guard.service
 WantedBy=timers.target
 EOF
 
+cat > /etc/systemd/system/judol-pr-review.service <<EOF
+[Unit]
+Description=Judol-Hunter auto-review + merge agent PRs
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=$APP_DIR
+EnvironmentFile=-$APP_DIR/.env
+ExecStart=$PY $APP_DIR/arena303/pr_review.py --merge --notify
+TimeoutStartSec=900
+EOF
+
+cat > /etc/systemd/system/judol-pr-review.timer <<'EOF'
+[Unit]
+Description=Run Judol-Hunter PR auto-review every 5 minutes
+
+[Timer]
+OnBootSec=60s
+OnUnitActiveSec=5min
+AccuracySec=30s
+Persistent=true
+Unit=judol-pr-review.service
+
+[Install]
+WantedBy=timers.target
+EOF
+
+cat > /etc/systemd/system/judol-taildrop-checker.service <<EOF
+[Unit]
+Description=Judol-Hunter Taildrop report checker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=$APP_DIR
+EnvironmentFile=-$APP_DIR/.env
+ExecStart=$PY $APP_DIR/arena303/taildrop_checker.py --notify
+TimeoutStartSec=180
+EOF
+
+cat > /etc/systemd/system/judol-taildrop-checker.timer <<'EOF'
+[Unit]
+Description=Run Judol-Hunter Taildrop checker every 2 minutes
+
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec=2min
+AccuracySec=15s
+Persistent=true
+Unit=judol-taildrop-checker.service
+
+[Install]
+WantedBy=timers.target
+EOF
+
 systemctl daemon-reload
 systemctl enable --now judol-agent-watch.timer
 systemctl enable --now judol-takedown-guard.timer
-systemctl restart judol-agent-watch.timer judol-takedown-guard.timer
+systemctl enable --now judol-pr-review.timer
+systemctl enable --now judol-taildrop-checker.timer
+systemctl restart judol-agent-watch.timer judol-takedown-guard.timer judol-pr-review.timer judol-taildrop-checker.timer
 
 echo "installed:"
 systemctl list-timers 'judol-*' --no-pager | head -5
