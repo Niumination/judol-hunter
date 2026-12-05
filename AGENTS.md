@@ -54,6 +54,14 @@ lewat SSH tunnel `ssh -L 8080:127.0.0.1:8080 user@vps`.
 - Hanya Mac yang menulis receipt; VPS hanya menulis queue/manifest. Jangan
   mengedit `queue.jsonl` dari Mac.
 - Mac wajib baseline dashboard sebelum submit pertama; jangan menebak mode form.
+- Live preview takedown: `.venv/bin/python arena303/takedown_live.py`
+  (route `/takedown`, JSON `/api/takedown`). Watcher PR/branch:
+  `.venv/bin/python arena303/agent_watch.py --notify`; systemd
+  `judol-agent-watch.timer` tiap 2 menit. Watcher hanya mengirim Telegram,
+  tidak merge PR.
+- Guard hasil takedown: `.venv/bin/python arena303/takedown_guard.py --notify`;
+  timer `judol-takedown-guard.timer` tiap 2 jam. Guard hanya menghitung
+  `ref_id`/ack/effect nyata, terpisah dari watcher PR, dan tidak auto-takedown.
 - Jangan pakai `VPS-DEPLOY-KIT/ops/submission_queue.py` sebagai timer: gate-nya
   sengaja dinonaktifkan. Jam submit otoritatif ada di state Mac.
 

@@ -291,7 +291,27 @@ minta keputusan operator sebelum submit pertama.
 
 ---
 
-## 10. Definisi selesai
+## 10. Live preview takedown dan watcher PR
+
+- `/takedown` (HTML, auto-refresh 30s) dan `/api/takedown` (JSON) dibangun dari
+  `arena303/data/takedown-prep/` + `arena303/data/coord/`. Sifatnya **draft
+  only**; tidak mengirim takedown.
+- `arena303/agent_watch.py --notify` memeriksa PR/branch baru di
+  `Niumination/judol-hunter`, meringkas poin perubahan (file, commit,
+  tambahan/hapusan, dampak), dan mengirim Telegram.
+- `arena303/takedown_guard.py --notify` berjalan tiap 2 jam dan hanya
+  menghitung hasil nyata (`ref_id`/ack/effect). Jika belum ada hasil, guard
+  mengirim pengingat tiap 2 jam; jika hasil masuk, guard mengirim sekali.
+- Pembagian agar tidak bentrok: watcher PR tiap 2 menit dengan heartbeat
+  takedown dimatikan; guard hasil tiap 2 jam; state/lock terpisah; tidak ada
+  auto-takedown dan tidak ada auto-merge.
+- Timer `judol-agent-watch.timer` berjalan tiap 2 menit. Watcher hanya
+  memberi notifikasi; **tidak merge PR** dan tidak mengubah queue.
+- Pasang ulang di VPS: `sudo bash install-agent-watch.sh`.
+- URL preview hanya dari tailnet:
+  `https://arch-kali-baik2641-client-cloudbaik-id.tailec8707.ts.net/takedown`.
+
+## 11. Definisi selesai
 
 Operasi dianggap selesai hanya jika:
 

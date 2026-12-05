@@ -25,6 +25,7 @@ from src.rules_id import CURATED_DORKS, is_safe_domain, score_domain_candidate
 from src.verifier.ai_classifier import run_ai_triage
 from src.verifier.http_verifier import verify_batch
 from src.writeup import generate_writeup_markdown
+from arena303.takedown_live import build_live as build_takedown_live
 
 logger = logging.getLogger(__name__)
 TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "index.html"
@@ -135,6 +136,14 @@ def create_app(
     @app.get("/", response_class=HTMLResponse)
     async def index() -> HTMLResponse:
         return HTMLResponse(TEMPLATE_PATH.read_text(encoding="utf-8"))
+
+    @app.get("/takedown", response_class=HTMLResponse)
+    async def takedown_live() -> HTMLResponse:
+        return HTMLResponse(build_takedown_live()["html"])
+
+    @app.get("/api/takedown")
+    async def api_takedown() -> Dict[str, Any]:
+        return build_takedown_live()["data"]
 
     # ------------------------------------------------------------------
     # Stats, Health & Dorks

@@ -388,6 +388,7 @@
   <button class="tab-btn" data-tab="triage">Review Kilat <span class="tab-count" id="nav-review">0</span></button>
   <button class="tab-btn" data-tab="import">Import & Dork OSINT</button>
   <button class="tab-btn" data-tab="urls">Database URL <span class="tab-count" id="nav-total">0</span></button>
+  <button class="tab-btn" data-tab="takedown">🛡️ Takedown Live <span class="tab-count" id="nav-takedown">0</span></button>
   <button class="tab-btn" data-tab="settings">Pengaturan & Write-Up</button>
 </nav>
 
@@ -680,7 +681,117 @@
     </div>
   </section>
 
-  <!-- ===================== TAB 6: SETTINGS & WRITE-UP ===================== -->
+  <!-- ===================== TAB 6: TAKEDOWN LIVE PREVIEW ===================== -->
+  <section id="tab-takedown" class="tab-panel">
+    <div class="card mb-8" style="background:#1a1506;border-color:#8a6d1d;color:#fde68a;padding:12px 16px;">
+      <div style="font-weight:700;">🛡️ Live Preview Takedown & Submission Queue (Read-Only)</div>
+      <div class="small" id="td-banner" style="margin-top:4px;">Memuat status live...</div>
+    </div>
+
+    <div class="grid grid-5 mb-8">
+      <div class="card">
+        <div class="kpi-label">READINESS CLUSTER</div>
+        <div class="kpi-val c-green" id="td-kpi-readiness">0</div>
+        <div class="kpi-sub">Kandidat Takedown</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">DRAFT FILES</div>
+        <div class="kpi-val c-blue" id="td-kpi-drafts">0</div>
+        <div class="kpi-sub">Template Abuse / Host</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">STATUS SENT</div>
+        <div class="kpi-val c-purple" id="td-kpi-sent">0</div>
+        <div class="kpi-sub">Terkirim ke Rail</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">REF ID NYATA</div>
+        <div class="kpi-val c-amber" id="td-kpi-ref">0</div>
+        <div class="kpi-sub">Bukti Tiket Terverifikasi</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">QUEUE SUBMISSION</div>
+        <div class="kpi-val" id="td-kpi-queue">0</div>
+        <div class="kpi-sub">Primary: <span id="td-kpi-primary">0</span> · Backup: <span id="td-kpi-backup">0</span></div>
+      </div>
+    </div>
+
+    <div class="grid grid-2 mt-16">
+      <div class="card">
+        <h3>
+          <span>Top Submission Queue</span>
+          <span class="badge b-ready" id="td-run-id">run: -</span>
+        </h3>
+        <p class="small muted mb-8">Daftar seed prioritas teratas dari hasil clustering & scoring:</p>
+        <ul id="td-top-queue" style="margin:0;padding-left:18px;font-family:var(--mono);font-size:12px;line-height:1.7;">
+          <li class="muted">Memuat antrean...</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>
+          <span>Aktivitas Agent & Multi-Node</span>
+          <span class="muted small" id="td-agent-time">-</span>
+        </h3>
+        <div id="td-agents-box" style="font-size:12px;max-height:220px;overflow-y:auto;">
+          <div class="muted">Memuat ringkasan node...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mt-16">
+      <div class="flex-between mb-8">
+        <h3>Takedown Cluster Readiness</h3>
+        <div class="btn-row">
+          <a href="/takedown" target="_blank" rel="noopener" class="btn btn-sm btn-blue">Buka Fullscreen /takedown</a>
+          <button class="btn btn-sm btn-primary" onclick="loadTakedownLive()">Segarkan Data</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Seed / Sub ID</th>
+              <th>Hosts</th>
+              <th>Registrar / Abuse</th>
+              <th>Shared</th>
+              <th>Status</th>
+              <th>Ack / Effect</th>
+              <th>Wajib Dicek</th>
+              <th>Draft Rails</th>
+            </tr>
+          </thead>
+          <tbody id="td-readiness-tbody">
+            <tr><td colspan="8" class="muted">Memuat live preview...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card mt-16">
+      <h3>Tracking Pengiriman Rail</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Seed</th>
+              <th>Rail</th>
+              <th>Target</th>
+              <th>Sent At</th>
+              <th>Ref ID</th>
+              <th>Acked</th>
+              <th>Effect</th>
+            </tr>
+          </thead>
+          <tbody id="td-tracking-tbody">
+            <tr><td colspan="7" class="muted">Memuat tracking...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 7: SETTINGS & WRITE-UP ===================== -->
   <section id="tab-settings" class="tab-panel">
     <div class="grid grid-2">
       <div class="card">
