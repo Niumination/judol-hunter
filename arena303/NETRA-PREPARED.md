@@ -40,3 +40,11 @@ berlaku sampai 6 Des 2026 23:59 WIB, dicabut otomatis saat batas submit).
 - `ai_used` tidak menyebut "deepseek" → ditutup oleh DEFAULT_AI_USED + validator.
 - Bukti PDF hanya gambar tanpa teks → dossier dirender reportlab (text layer) + validator per halaman.
 - `evidence_page` salah halaman → two-pass render di dossier.py + validator rentang halaman.
+
+
+## Update setup konteks panitia (2026-12-06 00:08 WIB)
+
+- `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md` dari dashboard panitia sudah dipasang di root Judol-Hunter.
+  Isi lama `AGENTS.md` proyek dipertahankan sebagai `AGENTS.vps-local.md` dan digabung di bagian bawah `AGENTS.md`.
+- `netra-api.md` diperiksa: isinya hanya contoh curl dengan placeholder `$NETRA_API_KEY`, bukan key asli.
+  Karena itu `.env` tidak diisi dari file tersebut. Slot `AI_API_KEY` / `NETRA_API_KEY` tetap siap dan kosong, menunggu key asli dari halaman tim.
