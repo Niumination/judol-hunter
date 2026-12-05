@@ -1,45 +1,120 @@
-# Hackathon 303: konteks proyek
+# AGENTS.md — Judol-Hunter (Hackathon 303)
 
-Folder ini dipakai tim peserta Hackathon 303 (IMPHNEN, 5–6 Desember 2026).
-Info lengkap soal hackathon, isi submission, daftar item_code, dan contoh
-submission ada di `CONTEXT.md`. Baca file itu dulu.
+Pipeline OSINT pasif + dashboard FastAPI + toolkit dossier `arena303` untuk
+lomba IMPHNEN "Berantas Web Ilegal" (5–6 Des 2026). Semua akses ke situs target
+**read-only**: tanpa login, transaksi, eksploitasi, atau modifikasi target.
+Tidak ada auto-submit dan tidak ada auto-takedown; submit tetap manual.
 
-Ringkasnya, satu submission terdiri dari:
-1. `seed_domain` (satu domain),
-2. `claims.json`,
-3. satu dossier PDF (maks 25 MB, ada text layer).
+## Aturan keras
 
-Kirim lewat halaman Submit di imphnen.dev/hackaton-anti-judol. Contoh
-`claims.json` dan dossier PDF bisa diunduh di halaman itu.
+- Jangan pernah mencetak atau meng-commit isi `.env`, API key, token, DB, atau
+  data hasil scraping. `.gitignore` sudah mengecualikan `.env`, `data/`,
+  `arena303/data/`, `*.db`, log.
+- Klaim dossier harus berasal dari bukti yang benar-benar ada di halaman PDF.
+  Jangan mengarang tiket/ref_id atau memakai `DEEP_*` (imphnen.dev tidak
+  menerimanya; `arena303/dossier.py` masih punya item itu).
+- Submit manual di dashboard panitia: jeda 5 menit antar-submit, maksimal 5
+  update per seed, `found_at` maksimal 24 jam sebelum submit.
+- Branch lokal `master`, remote HEAD `main`. Push dengan
+  `git push origin master:main`. Jika path/branch/status berubah, update juga
+  `../docs/registry/project-catalog.md` dan `../ecosystem-vps.json`.
 
----
+## Setup & menjalankan
 
----
+```bash
+bash setup.sh                 # buat .venv, install requirements, salin .env, pytest
+bash run.sh                   # dashboard di 0.0.0.0:8080 (tanpa autopilot)
+bash run.sh autopilot         # 24/7: CertStream + miner + verifier + AI judge
+sudo bash install-vps-service.sh   # systemd, bind 127.0.0.1:8080
+```
 
-## Kondisi aktual lokal — Judol-Hunter @ VPSbaik (per 2026-12-06 00:14 WIB)
+CLI utama (`cli.py`):
 
-- Path: `/home/ubuntu/Niumination-VpsBaik/Judol-Hunter` (nested standalone repo di dalam workspace;
-  migrasi selesai — bukan lagi outside workspace).
-- Remote: `https://github.com/Niumination/judol-hunter.git`; HEAD remote `main`; branch lokal `master`.
-  Push yang benar: `git push origin master:main`.
-- Registrasi ekosistem ada di workspace root `docs/registry/project-catalog.md` dan
-  `ecosystem-vps.json`; ubah path/branch proyek hanya bersamaan dengan update registry.
-- Data: `data/hunter.db` berisi 44.968 URL; `arena303/data/enriched.jsonl` 3.608 baris.
-- Dossier DRAFT di `arena303/data/dossiers/` (folder `data/` tidak masuk git):
-  `7sistersfoundation.pages.dev` (20 poin, 4 halaman), `bandarslot367.one` (20 poin, 4 halaman),
-  `akongkpi.com` (20 poin, 3 halaman).
-- Validator: `.venv/bin/python arena303/validate_submission.py` — semua PASS saat divalidasi
-  2026-12-06 00:14 WIB. `found_at` dossier (`2026-12-05T00:30:00+07:00`) berumur 23,7 jam saat itu;
-  regenerasi dengan `found_at` hasil re-discovery sebelum submit bila sudah >24 jam.
-- Netra: key terpasang hanya di `.env` (`AI_API_KEY` + `NETRA_API_KEY`, mode 600, gitignored) dan
-  sebagai provider OpenCode `netra-runtime` di `~/.config/opencode/opencode.json`. Model
-  `deepseek/deepseek-v4.1-flash:uncensored`, limit dari probe `/models` Netra: context 1048576,
-  output 131072. Uji langsung: `bash arena303/test-netra.sh` (HTTP 200). Key tidak pernah dicetak
-  atau di-commit.
-- Service: `judol-hunter.service` active; 7 timer `judol-hunter*` terdaftar.
-- Push policy: selalu push perubahan penting ke GitHub setelah secret scan. `.env`, DB, data,
-  dan log tidak pernah masuk git.
-- Keselamatan lomba: submit manual saja (tidak ada auto-submit/auto-takedown); klaim jujur;
-  jeda 5 menit antar-submit; maksimal 5 update per seed; `DEEP_ENV` tidak dipakai di imphnen.dev.
-- Baca juga: `CONTEXT.md` bagian kondisi aktual, `arena303/NETRA-PREPARED.md`, dan
-  `AGENTS.vps-local.md` untuk aturan lokal lengkap.
+```bash
+.venv/bin/python cli.py stats
+.venv/bin/python cli.py discover --engine all   # all|urlscan|crtsh|feeds
+.venv/bin/python cli.py verify --limit 300      # tambah --reverify untuk re-cek H-4
+.venv/bin/python cli.py ai --limit 100
+.venv/bin/python cli.py writeup -o WRITEUP-IMPHNEN-2026.md
+```
+
+Dashboard tidak punya autentikasi. `run.sh` membuka `0.0.0.0:8080`; akses aman
+lewat SSH tunnel `ssh -L 8080:127.0.0.1:8080 user@vps`.
+
+## Tes & verifikasi
+
+```bash
+.venv/bin/python -m pytest -q                         # 39 tes, ±1 detik
+.venv/bin/python -m pytest tests/test_normalizer.py -q
+.venv/bin/python -m pytest tests/test_pipeline_e2e.py::test_full_api_and_blitz_batch_flow -q
+```
+
+Tes memakai `tmp_path` + `TestClient`; tidak butuh jaringan atau DB produksi.
+
+## Pipeline dossier `arena303` (urutan wajib)
+
+```bash
+.venv/bin/python -m arena303.cli extract --limit 3000 --min-score 90
+.venv/bin/python -m arena303.cli enrich
+.venv/bin/python -m arena303.cli cluster --min 10
+.venv/bin/python -m arena303.cli dossier --top 60 --team Niumination \
+  --found-at "$(TZ=Asia/Jakarta date -Iseconds)"
+```
+
+`extract` membaca `data/hunter.db` mode read-only dan menulis
+`arena303/data/seeds.txt`; `enrich` memakai `enriched.jsonl` (resume otomatis);
+`cluster` membaca enrichment; `dossier` membaca `clusters.json` dan menulis
+`arena303/data/dossiers/<nnn>-<seed>/`. Folder `arena303/data/` tidak masuk git,
+jadi dossier harus diregenerasi di mesin ini.
+
+## Gate sebelum submit
+
+```bash
+.venv/bin/python arena303/validate_submission.py
+# atau satu folder:
+.venv/bin/python arena303/validate_submission.py arena303/data/dossiers/001-...
+```
+
+Exit 1 hanya jika ada `FAIL`; `WARN` tetap exit 0. Validator mengecek ukuran
+`claims.json` <=64 KB, tidak ada pola secret, `seed_domain`, `ai_used` menyebut
+`deepseek`, 1–40 item, `ref_id` untuk `ACT_*`, `found_at`, PDF <=25 MB, dan text
+layer di setiap `evidence_page`. **`found_at` >24 jam hanya WARN**, jadi jangan
+anggap "Semua PASS/WARN" berarti siap submit: cek umurnya dan regenerasi dengan
+`--found-at` hasil re-discovery.
+
+Uji koneksi Netra tanpa mencetak key:
+
+```bash
+bash arena303/test-netra.sh
+```
+
+Model `deepseek/deepseek-v4.1-flash:uncensored`, rate limit 30 request/menit
+(429 saat lewat). Endpoint yang dipakai `.env` dan `test-netra.sh` adalah
+`https://api.netraruntime.com/v1`; beberapa dokumen lama menyebut
+`https://api.netra.sh/v1`. `ai_used` pada claims harus menyebut model/kanal
+Netra.
+
+## Arsitektur singkat
+
+- `cli.py` + `src/` — aplikasi utama: discovery (`src/discovery/`), verifier
+  3 lapis (`src/verifier/http_verifier.py`, `src/verifier/ai_classifier.py`),
+  rules Indonesia (`src/rules_id.py`), normalizer resmi
+  (`src/normalizer.py`), SQLite (`src/database.py`), web/API
+  (`src/web/app.py`, template `src/web/templates/index.html`).
+- `arena303/` — toolkit terpisah untuk klaster, enrichment, dossier PDF,
+  validator, dan `safe-sim.sh` (simulasi read-only + ranking untuk review
+  manusia; tidak mengirim apa pun).
+- Data runtime: `data/hunter.db` (saat ini 44.968 URL) dan
+  `arena303/data/enriched.jsonl` (3.608 baris). Keduanya tidak di-track git.
+
+## Gotcha yang mudah terlewat
+
+- `arena303/dossier.py` mengimpor `reportlab`, tetapi `requirements.txt` belum
+  mencantumkannya. Di venv ini sudah terpasang; pada host bersih jalankan
+  `.venv/bin/pip install reportlab` sebelum generate dossier.
+- `arena303.cli dossier` punya default `--found-at 2026-12-05T00:30:00+07:00`.
+  Selalu lewatkan `--found-at` baru; default itu akan basi.
+- `safe-sim.sh` hanya menjalankan cluster + dossier + ranking; aman dijalankan
+  kapan saja, tetapi tetap bukan submission.
+- Jangan `git add -f` folder `data/` atau `arena303/data/`; itu data runtime,
+  bukan source.
