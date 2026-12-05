@@ -6,6 +6,7 @@ support it. Page references are resolved by a two-pass render.
 """
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import re
@@ -143,6 +144,25 @@ class DossierInput:
     actions: list[dict[str, str]] | None = None
     tools_used: list[str] | None = None
     ai_used: list[str] | None = None
+    # host -> real enrichment row (status/server/title/mirrors/trackers).
+    # Without it the active-sites table must say "tidak diperiksa", never a
+    # hard-coded 200.
+    evidence: dict[str, dict[str, Any]] | None = None
+
+
+def _lit(value: Any) -> Any:
+    """enriched.jsonl stores some fields as repr() strings; decode them."""
+    if isinstance(value, str):
+        try:
+            return ast.literal_eval(value)
+        except Exception:
+            return value
+    return value
+
+
+def _host_evidence(di: DossierInput, host: str) -> dict[str, Any]:
+    ev = (di.evidence or {}).get(host) or {}
+    return ev
 
 
 def _styles() -> dict[str, ParagraphStyle]:
@@ -268,11 +288,21 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
     # 3. active evidence
     story.append(_P("2. Bukti situs aktif saat diperiksa", st["h2"], "active"))
     rows = [["Domain", "HTTP", "Server", "Judul halaman"]]
+    unknown = 0
     for h in c["hosts"][:15]:
-        rows.append([h, "200", "-", "-"])
+        ev = _host_evidence(di, h)
+        if not ev:
+            unknown += 1
+            rows.append([h, "tidak diperiksa", "-", "-"])
+            continue
+        rows.append([h, str(ev.get("status", "?")), str(ev.get("server") or "-"),
+                     str(ev.get("title") or "-")[:78]])
     story.append(_P(
         "Pengambilan ulang dilakukan panitia secara mandiri. Tim mengambil halaman publik dengan "
-        "GET read-only dan mencatat waktu pengambilan pada kolom waktu temuan di atas.", st["body"]))
+        "GET read-only dan mencatat waktu pengambilan pada kolom waktu temuan di atas. "
+        + (f"{unknown} domain pada tabel ini belum punya baris enrichment; ditandai apa adanya."
+           if unknown else "Seluruh status di tabel berasal dari respons HTTP tersimpan pada run enrichment."),
+        st["body"]))
     story.append(_table(rows, [50 * mm, 14 * mm, 30 * mm, 81 * mm], st["small"]))
     story.append(_P("Elemen judi daring yang terverifikasi", st["h3"]))
     story.append(_P("Kata kunci yang muncul pada halaman: " +
@@ -291,6 +321,16 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
             "Peringatan metodologis: kelas sinyal lemah (" + ", ".join(c["weak_classes"]) +
             ") tidak dipakai sebagai bukti tunggal. Klaster berdiri karena minimal dua kelas "
             "independen saling menguatkan.", st["body"]))
+    infra_bits = []
+    if c.get("shared_payment_backend"):
+        infra_bits.append("<b>Backend pembayaran bersama:</b> " + str(c["shared_payment_backend"]))
+    if c.get("takedown_path"):
+        infra_bits.append("<b>Jalur takedown:</b> " + str(c["takedown_path"]))
+    if c.get("roots"):
+        infra_bits.append("<b>Root domain (%d):</b> " % len(c["roots"]) + ", ".join(str(r) for r in c["roots"][:10]))
+    if infra_bits:
+        for bit in infra_bits:
+            story.append(_P(bit, st["body"]))
 
     # 5. payments
     story.append(_P("4. Instrumen pembayaran (halaman deposit publik)", st["h2"], "pay"))
@@ -355,6 +395,20 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
 def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     c = di.cluster
+    ev_rows = [_host_evidence(di, h) for h in c["hosts"]]
+    ev_rows = [e for e in ev_rows if e]
+    # A claim only enters the set when the evidence that names it actually
+    # exists. `LINK_ALT` needs a host with >=2 mirrors; `ADS_AUDIT` needs two
+    # independent tracker families; anything else is left unclaimed.
+    mirror_ok = any(len(_lit(e.get("mirrors")) or []) >= 2 for e in ev_rows) or bool(c.get("mirrors"))
+    tracker_kinds: set[str] = set()
+    for e in ev_rows:
+        tr = _lit(e.get("trackers")) or {}
+        if isinstance(tr, dict):
+            tracker_kinds.update(tr.keys())
+    for t in c["signals"].get("tracker", []):
+        tracker_kinds.add(str(t).split(":", 1)[0])
+
     available: dict[str, str] = {
         "EVID_ACTIVE": "active",
         "EVID_KEYWORD": "keyword",
@@ -367,7 +421,7 @@ def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
         available["KLASTER_3"] = "cluster"
     if c["size"] >= 10:
         available["KLASTER_10"] = "cluster"
-    if len(c["hosts"]) >= 3 or (c.get("mirrors") or []):
+    if mirror_ok:
         available["LINK_ALT"] = "cluster"
     pays = c["payments"]
     if pays.get("banks"):
@@ -383,7 +437,8 @@ def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
     tr = c["signals"].get("tracker", [])
     if any(t.startswith(("adsense", "ga4", "gtm", "fb_pixel")) for t in tr):
         available["ADS_NETWORK"] = "ads"
-        available["ADS_AUDIT"] = "ads"
+        if len(tracker_kinds) >= 2:
+            available["ADS_AUDIT"] = "ads"
     for d in c["deep"]:
         p = d.get("path", "")
         if p == "/.git/config":

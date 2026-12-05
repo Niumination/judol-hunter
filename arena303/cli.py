@@ -19,6 +19,8 @@ from . import dossier as dossier_mod
 from .enrich import Enricher, load_done
 
 import os
+from urllib.parse import urlparse
+
 BASE = Path(__file__).resolve().parent
 DATA = BASE / "data"
 DB = Path(os.getenv("DB_PATH", str(BASE.parent / "data" / "hunter.db")))
@@ -67,6 +69,21 @@ def cluster(args: argparse.Namespace) -> None:
 
 def dossier(args: argparse.Namespace) -> None:
     clusters = json.loads((DATA / "clusters.json").read_text())
+    # host -> real enrichment row, so the dossier's active-sites table quotes
+    # the stored HTTP/server/title instead of inventing a status.
+    evidence: dict[str, dict[str, Any]] = {}
+    enriched = DATA / "enriched.jsonl"
+    if enriched.exists():
+        for line in enriched.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except Exception:
+                continue
+            host = urlparse(str(row.get("url", ""))).netloc.lower()
+            if host and host not in evidence:
+                evidence[host] = row
     out_root = DATA / "dossiers"
     made = []
     for i, c in enumerate(clusters[:args.top], 1):
@@ -76,6 +93,7 @@ def dossier(args: argparse.Namespace) -> None:
         di = dossier_mod.DossierInput(
             seed_domain=seed, team=args.team, submission_id=sid,
             category="judol", found_at=args.found_at, cluster=c,
+            evidence=evidence,
         )
         res = dossier_mod.build(di, out_dir)
         made.append({"seed": seed, "dir": str(out_dir), **{k: res[k] for k in ("pdf", "total_points", "pages")}})
