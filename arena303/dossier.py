@@ -415,11 +415,104 @@ def _table(rows: list[list[str]], widths: list[float], small: ParagraphStyle) ->
     return t
 
 
+# --- claim evidence probes -------------------------------------------------
+# A section anchor records where a heading sits, not where its evidence sits.
+# A heading can land at the bottom of a page while the paragraph below it flows
+# to the next page, and two claims can share one section while their evidence
+# lives in different tables (the Server column is on the active-evidence page,
+# the class list is on the cluster page). So `evidence_page` is resolved by
+# searching the rendered PDF for the claim's own evidence, and a claim whose
+# evidence is on no page is dropped instead of pointed at a page that does not
+# support it. An evidence_page that cites the wrong page is a false claim even
+# when the underlying fact is true.
+_SERVER_TOKENS = ("cloudflare", "nginx", "apache", "litespeed", "openresty",
+                  "cloudfront", "vercel", "netlify", "microsoft-iis", "gws",
+                  "sucuri", "akamai", "fastly", "github.com")
+_JUDOL_TOKENS = ("slot", "toto", "gacor", "maxwin", "rtp", "deposit", "withdraw",
+                 "judi", "bandar", "pasaran", "scatter", "jackpot", "daftar")
+_AD_NETWORK = ("adsense", "googletagmanager", "gtm", "ga4", "fb_pixel",
+               "doubleclick", "adsterra", "propeller")
+_TRACKER_FAMILIES = ("adsense", "gtm", "ga4", "fb_pixel", "doubleclick",
+                     "adsterra", "propeller", "hotjar", "clarity", "tiktok")
+_HOSTLIKE = re.compile(r"[a-z0-9][a-z0-9.\-]+\.[a-z]{2,}")
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"\s+", " ", text).lower()
+
+
+def _pdf_page_texts(path: Path) -> list[str]:
+    from pypdf import PdfReader
+
+    return [(page.extract_text() or "") for page in PdfReader(str(path)).pages]
+
+
+def _probe(code: str, c: dict[str, Any]):
+    """Return a predicate over one page's text, or None when no probe exists."""
+    classes = _norm(", ".join(c["independent_classes"]))
+    size = int(c.get("size") or 0)
+
+    if code == "EVID_ACTIVE":
+        return lambda t: "http" in _norm(t) and bool(re.search(r"\b\d{3}\b", t))
+    if code == "EVID_KEYWORD":
+        return lambda t: any(k in _norm(t) for k in _JUDOL_TOKENS)
+    if code == "EVID_FINGERPRINT":
+        return lambda t: "server" in _norm(t) and any(k in _norm(t) for k in _SERVER_TOKENS)
+    # The cover summary also states the cluster size and class list, but a
+    # reviewer checking a cluster claim should land on the cluster section, so
+    # every KLASTER_* probe requires that section's table to be on the page.
+    if code in ("KLASTER_SIG1", "KLASTER_SIG2"):
+        return lambda t: ("klaster operator" in _norm(t) and "kelas sinyal" in _norm(t)
+                          and classes in _norm(t))
+    if code in ("KLASTER_3", "KLASTER_10"):
+        need = 3 if code == "KLASTER_3" else 10
+        return lambda t: ("klaster operator" in _norm(t)
+                          and len(set(_HOSTLIKE.findall(_norm(t)))) >= need)
+    if code == "LINK_ALT":
+        return lambda t: ("link alternatif" in _norm(t)
+                          and len(set(_HOSTLIKE.findall(_norm(t)))) >= 8)
+    if code == "ADS_NETWORK":
+        return lambda t: ("pelacak teridentifikasi" in _norm(t)
+                          and any(k in _norm(t) for k in _AD_NETWORK))
+    if code == "ADS_AUDIT":
+        return lambda t: ("pelacak teridentifikasi" in _norm(t)
+                          and sum(1 for k in _TRACKER_FAMILIES if k in _norm(t)) >= 2)
+    if code.startswith("PAY_"):
+        return lambda t: ("instrumen pembayaran" in _norm(t)
+                          and bool(re.search(r"\d{8,}", t)))
+    if code.startswith("DEEP_"):
+        paths = [str(d.get("path", "")) for d in c.get("deep") or []]
+        return lambda t: ("pemeriksaan akses terbuka" in _norm(t)
+                          and any(p and p in t for p in paths))
+    if code in ("ACT_TICKET", "ACT_ADUAN"):
+        refs = [str(a.get("ref_id", "")) for a in (c.get("_actions") or []) if a.get("ref_id")]
+        return lambda t: "ref id" in _norm(t) and any(r and r in t for r in refs)
+    return None
+
+
+def resolve_claim_pages(pages_text: list[str], claims: dict[str, str],
+                        c: dict[str, Any]) -> tuple[dict[str, int], dict[str, str]]:
+    """claim code -> first page whose text actually carries that evidence."""
+    resolved: dict[str, int] = {}
+    dropped: dict[str, str] = {}
+    for code in claims:
+        probe = _probe(code, c)
+        if probe is None:
+            dropped[code] = "no evidence probe defined"
+            continue
+        for number, text in enumerate(pages_text, 1):
+            if probe(text):
+                resolved[code] = number
+                break
+        else:
+            dropped[code] = "evidence not found on any rendered page"
+    return resolved, dropped
+
+
 def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int] | None,
                  shot: str | None = None) -> list:
     st = _styles()
     c = di.cluster
-    pg = lambda key: str((pages or {}).get(key, "?"))
     story: list = []
 
     # 1. cover
@@ -449,7 +542,8 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
     for code, anchor in claims.items():
         pts, cls, basis = ITEMS[code]
         total += pts
-        rows.append([code, basis, str(pts), cls, f"Hal. {pg(anchor)}"])
+        rows.append([code, basis, str(pts), cls,
+                     "Hal. " + str((pages or {}).get(code, "?"))])
     rows.append(["Total", "Setelah cap 20 poin/klaster", str(min(total, CAP)), "", ""])
     story.append(_table(rows, [30 * mm, 85 * mm, 12 * mm, 16 * mm, 22 * mm], st["small"]))
     story.append(_P("<b>DRAFT — JANGAN SUBMIT sebelum verifikasi manual per halaman.</b>", st["small"]))
@@ -469,8 +563,8 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
         "seed_domain": di.seed_domain,
         "category_claim": di.category,
         "found_at": di.found_at,
-        "claims": [{"item_code": k, "evidence_page": int(pg(v)) if pg(v).isdigit() else 0}
-                   for k, v in claims.items()],
+        "claims": [{"item_code": k, "evidence_page": int((pages or {}).get(k, 0))}
+                   for k in claims],
         "cluster_claim": c["hosts"][:15],
         "tools_used": di.tools_used or ["judol-hunter", "arena303"],
         "ai_used": di.ai_used or DEFAULT_AI_USED,
@@ -506,6 +600,17 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
                     _safe(", ".join(c["judol_terms"][:20])) if c["judol_terms"] else
                     "Kata kunci tidak terekstrak otomatis; verifikasi manual pada halaman utama.", st["body"], "keyword"))
 
+    story.append(_P("Link alternatif (mirror) tercatat pada host", st["h3"], "mirror"))
+    mirror_rows: list[list[str]] = []
+    for h in c["hosts"][:15]:
+        ev = _host_evidence(di, h)
+        ms = [str(m) for m in (_lit(ev.get("mirrors")) or []) if m]
+        if ms:
+            mirror_rows.append([h, ", ".join(ms[:6])])
+    if mirror_rows:
+        story.append(_table([["Host", "Mirror"]] + mirror_rows, [50 * mm, 125 * mm], st["small"]))
+    else:
+        story.append(_P("Tidak ada entri mirror pada metadata host yang diperiksa.", st["body"]))
     # 4. cluster
     story.append(_P("3. Klaster operator dan sinyal", st["h2"], "cluster"))
     rows = [["Domain", "Kelas sinyal", "Sinyal (contoh)"]]
@@ -616,7 +721,7 @@ def available_claims(c: dict[str, Any], ev_rows: list[dict[str, Any]],
     available: dict[str, str] = {
         "EVID_ACTIVE": "active",
         "EVID_KEYWORD": "keyword",
-        "EVID_FINGERPRINT": "cluster",
+        "EVID_FINGERPRINT": "active",
         "KLASTER_SIG1": "cluster",
     }
     if len(c["independent_classes"]) >= 2:
@@ -626,7 +731,7 @@ def available_claims(c: dict[str, Any], ev_rows: list[dict[str, Any]],
     if c["size"] >= 10:
         available["KLASTER_10"] = "cluster"
     if mirror_ok:
-        available["LINK_ALT"] = "cluster"
+        available["LINK_ALT"] = "mirror"
     pays = c["payments"]
     if pays.get("banks"):
         available["PAY_BANK"] = "pay"
@@ -713,17 +818,36 @@ def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
 
     claims = select_claims(available)
 
-    # two-pass render so evidence_page matches the real page
+    # Page numbers are resolved from the rendered text, not from section
+    # anchors. A claim whose evidence is on no page is dropped: citing a page
+    # that does not carry the evidence is a false claim even when the fact
+    # itself is real. Dropping a row can shift pagination, so the render is
+    # repeated until the mapping stops moving.
+    c["_actions"] = di.actions or []
     shots = di.screenshots if di.screenshots is not None else _load_screenshots()
     shot = shots.get(di.seed_domain.lower()) or shots.get(di.seed_domain)
-    tmp = out_dir / "_pass1.pdf"
-    doc = _Doc(str(tmp), screenshot=shot)
-    doc.build(_build_story(di, claims, None, shot))
-    anchors = dict(doc.anchors)
     final = out_dir / "dossier.pdf"
+    pages: dict[str, int] = {}
+    dropped: dict[str, str] = {}
     doc2 = _Doc(str(final), screenshot=shot)
-    doc2.build(_build_story(di, claims, anchors, shot))
-    tmp.unlink(missing_ok=True)
+    for _ in range(5):
+        doc2 = _Doc(str(final), screenshot=shot)
+        doc2.build(_build_story(di, claims, pages, shot))
+        resolved, dropped = resolve_claim_pages(_pdf_page_texts(final), claims, c)
+        supported = {k: v for k, v in claims.items() if k in resolved}
+        if resolved == pages and len(supported) == len(claims):
+            break
+        claims, pages = supported, resolved
+    else:
+        # last render predates the final drop; settle on what the PDF proves
+        doc2 = _Doc(str(final), screenshot=shot)
+        doc2.build(_build_story(di, claims, pages, shot))
+
+    # claims.json is written from a fresh read of the PDF on disk, so the file
+    # can never list a claim its own pages do not support.
+    resolved, dropped = resolve_claim_pages(_pdf_page_texts(final), claims, c)
+    claims = {k: v for k, v in claims.items() if k in resolved}
+    pages = resolved
 
     payload = {
         "submission_id": di.submission_id,
@@ -731,12 +855,16 @@ def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
         "seed_domain": di.seed_domain,
         "category_claim": di.category,
         "found_at": di.found_at,
-        "claims": [{"item_code": k, "evidence_page": anchors.get(v, 0)} for k, v in claims.items()],
+        "claims": [{"item_code": k, "evidence_page": pages[k]} for k in claims],
         "cluster_claim": c["hosts"][:15],
         "tools_used": di.tools_used or ["judol-hunter", "arena303"],
         "ai_used": di.ai_used or DEFAULT_AI_USED,
     }
     (out_dir / "claims.json").write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
-    return {"pdf": str(final), "claims": str(out_dir / "claims.json"),
+    # One key per fact: `claims` is the selection, `claims_path` the file.
+    # The old dict defined `claims` twice, so the path was silently replaced by
+    # the dict for every caller that wanted the file.
+    return {"pdf": str(final), "claims_path": str(out_dir / "claims.json"),
             "pages": doc2.page, "total_points": sum(ITEMS[k][0] for k in claims),
-            "claims": claims, "sha256": hashlib.sha256(final.read_bytes()).hexdigest()}
+            "claims": claims, "dropped_claims": dropped,
+            "sha256": hashlib.sha256(final.read_bytes()).hexdigest()}
