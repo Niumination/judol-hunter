@@ -87,10 +87,19 @@ Tes memakai `tmp_path` + `TestClient`; tidak butuh jaringan atau DB produksi.
 ```bash
 .venv/bin/python -m arena303.cli extract --limit 3000 --min-score 90
 .venv/bin/python -m arena303.cli enrich
-.venv/bin/python -m arena303.cli cluster --min 10
+.venv/bin/python -m arena303.cli cluster --min 3
+.venv/bin/python -m arena303.cli rank --top 60
 .venv/bin/python -m arena303.cli dossier --top 60 --team Niumination \
   --found-at "$(TZ=Asia/Jakarta date -Iseconds)"
 ```
+
+`cluster --min 3` adalah nilai yang benar sejak kelas sinyal `mirror` dipakai
+(PR #2). `--min 10` menyisakan **10 klaster**; `--min 3` menghasilkan **179**,
+159 di antaranya punya >=2 kelas independen. `rank` mencetak poin per klaster
+tanpa merender PDF dan memakai jalur skor yang sama dengan `dossier --top N`,
+jadi jalankan `rank` dulu untuk memastikan urutannya sebelum render.
+`coord_build.py` dibangun dari dossier yang sudah lolos validator, bukan dari
+`clusters.json` mentah.
 
 `extract` membaca `data/hunter.db` mode read-only dan menulis
 `arena303/data/seeds.txt`; `enrich` memakai `enriched.jsonl` (resume otomatis);
