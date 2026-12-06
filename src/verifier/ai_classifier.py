@@ -36,6 +36,10 @@ Jawab HANYA dalam format JSON valid tanpa markdown:
 {"verdict": "illegal"|"benign"|"uncertain", "category": "judol"|"judol_injected"|"phishing_id"|"pinjol_ilegal"|"scam_id"|"benign", "confidence": 0-100, "reason": "alasan sangat singkat dalam Bahasa Indonesia maks 130 karakter"}"""
 
 
+def _ascii(value: object) -> str:
+    return str(value).encode("ascii", "replace").decode()
+
+
 def _extract_json_obj(raw: str) -> Optional[Dict[str, Any]]:
     text = (raw or "").strip()
     # Strip <think>...</think> blocks if reasoning model outputs them
@@ -66,6 +70,8 @@ async def classify_one(
     api_key: str,
     model: str,
     row: Dict[str, Any],
+    timeout: float = 60.0,
+    attempts: int = 2,
 ) -> Optional[Dict[str, Any]]:
     endpoint = api_base.rstrip("/") + "/chat/completions"
     user_payload = (
@@ -93,11 +99,26 @@ async def classify_one(
     }
 
     try:
-        resp = await client.post(endpoint, headers=headers, json=body, timeout=35.0)
+        resp = await client.post(endpoint, headers=headers, json=body, timeout=timeout)
+        if resp.status_code in (429, 503, 504) and attempts > 1:
+            await asyncio.sleep(1.0)
+            return await classify_one(
+                client, api_base=api_base, api_key=api_key, model=model, row=row,
+                timeout=timeout, attempts=attempts - 1,
+            )
         if resp.status_code != 200:
-            logger.warning("AI API HTTP %s: %s", resp.status_code, resp.text[:160])
+            logger.warning("AI API HTTP %s: %s", resp.status_code, _ascii(resp.text[:160]))
             return None
         data = resp.json()
+        if isinstance(data, dict) and data.get("error"):
+            if attempts > 1:
+                await asyncio.sleep(1.0)
+                return await classify_one(
+                    client, api_base=api_base, api_key=api_key, model=model, row=row,
+                    timeout=timeout, attempts=attempts - 1,
+                )
+            logger.warning("AI API 200 with error body: %s", _ascii(str(data.get("error"))[:160]))
+            return None
         content = data["choices"][0]["message"]["content"]
         parsed = _extract_json_obj(content)
         if not parsed:
@@ -120,7 +141,7 @@ async def classify_one(
             "reason": reason,
         }
     except Exception as exc:
-        logger.warning("AI classification error for %s: %s", row.get("canonical_key"), exc)
+        logger.warning("AI classification error for %s: %s", row.get("canonical_key"), _ascii(exc))
         return None
 
 
@@ -132,6 +153,7 @@ async def run_ai_triage(
     model: str,
     limit: int = 100,
     concurrency: int = 4,
+    timeout: float = 60.0,
 ) -> Dict[str, Any]:
     """Classify live candidates & borderline sites using DeepSeek Uncensored / OpenAI-compatible API."""
     if not api_key.strip():
@@ -152,9 +174,9 @@ async def run_ai_triage(
         db.finish_job(job_id, status="completed", summary="Tidak ada kandidat menunggu penilaian AI", metrics=metrics)
         return {"job_id": job_id, "metrics": metrics}
 
-    sem = asyncio.Semaphore(max(1, min(12, concurrency)))
+    sem = asyncio.Semaphore(max(1, min(4, concurrency)))
 
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=timeout) as client:
         async def _worker(row: Dict[str, Any]) -> None:
             async with sem:
                 res = await classify_one(
@@ -163,6 +185,7 @@ async def run_ai_triage(
                     api_key=api_key,
                     model=model,
                     row=row,
+                    timeout=timeout,
                 )
                 if not res:
                     metrics["errors"] += 1

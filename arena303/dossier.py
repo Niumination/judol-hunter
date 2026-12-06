@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape
 
+from xml.sax.saxutils import escape
+
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
@@ -292,6 +294,8 @@ class DossierInput:
     # Without it the active-sites table must say "tidak diperiksa", never a
     # hard-coded 200.
     evidence: dict[str, dict[str, Any]] | None = None
+    # seed -> local screenshot path. If omitted, screenshots/index.json is used.
+    screenshots: dict[str, str] | None = None
 
 
 def _lit(value: Any) -> Any:
@@ -309,6 +313,32 @@ def _host_evidence(di: DossierInput, host: str) -> dict[str, Any]:
     return ev
 
 
+def _load_screenshots() -> dict[str, str]:
+    path = Path(__file__).resolve().parent / "data" / "screenshots" / "index.json"
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    out: dict[str, str] = {}
+    if isinstance(raw, dict):
+        for seed, rec in raw.items():
+            if isinstance(rec, dict) and rec.get("path"):
+                out[str(seed).lower()] = str(rec["path"])
+    return out
+
+
+def _shot_flowable(shot: str | None) -> Image | None:
+    if not shot:
+        return None
+    p = Path(shot)
+    if not p.is_file():
+        return None
+    try:
+        return Image(str(p), width=110 * mm, height=55 * mm, preserveAspectRatio=True, anchor="c")
+    except Exception:
+        return None
+
+
 def _styles() -> dict[str, ParagraphStyle]:
     ss = getSampleStyleSheet()
     return {
@@ -322,12 +352,13 @@ def _styles() -> dict[str, ParagraphStyle]:
 
 
 class _Doc(BaseDocTemplate):
-    def __init__(self, filename: str, **kw):
+    def __init__(self, filename: str, screenshot: str | None = None, **kw):
         super().__init__(filename, pagesize=A4, leftMargin=16 * mm, rightMargin=14 * mm,
                          topMargin=14 * mm, bottomMargin=14 * mm, **kw)
         frame = Frame(self.leftMargin, self.bottomMargin, self.width, self.height, id="f")
         self.addPageTemplates([PageTemplate(id="p", frames=[frame], onPage=self._footer)])
         self.anchors: dict[str, int] = {}
+        self.screenshot = Path(screenshot) if screenshot else None
 
     def _footer(self, canvas, doc):
         canvas.saveState()
@@ -335,6 +366,12 @@ class _Doc(BaseDocTemplate):
         canvas.setFillColor(colors.grey)
         canvas.drawString(16 * mm, 8 * mm, "HACKATHON 303 | IMPHNEN | dossier bukti")
         canvas.drawRightString(A4[0] - 14 * mm, 8 * mm, f"Hal. {doc.page}")
+        if self.screenshot and self.screenshot.is_file():
+            try:
+                canvas.drawImage(str(self.screenshot), A4[0] - 46 * mm, A4[1] - 13 * mm,
+                                 width=30 * mm, height=11 * mm, preserveAspectRatio=True, mask="auto")
+            except Exception:
+                pass
         canvas.restoreState()
 
     def afterFlowable(self, flowable):
@@ -472,7 +509,8 @@ def resolve_claim_pages(pages_text: list[str], claims: dict[str, str],
     return resolved, dropped
 
 
-def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int] | None) -> list:
+def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int] | None,
+                 shot: str | None = None) -> list:
     st = _styles()
     c = di.cluster
     story: list = []
@@ -536,6 +574,10 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
 
     # 3. active evidence
     story.append(_P("2. Bukti situs aktif saat diperiksa", st["h2"], "active"))
+    img = _shot_flowable(shot)
+    if img is not None:
+        story.append(img)
+        story.append(Spacer(1, 4))
     rows = [["Domain", "HTTP", "Server", "Judul halaman"]]
     unknown = 0
     for h in c["hosts"][:15]:
@@ -782,13 +824,15 @@ def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
     # itself is real. Dropping a row can shift pagination, so the render is
     # repeated until the mapping stops moving.
     c["_actions"] = di.actions or []
+    shots = di.screenshots if di.screenshots is not None else _load_screenshots()
+    shot = shots.get(di.seed_domain.lower()) or shots.get(di.seed_domain)
     final = out_dir / "dossier.pdf"
     pages: dict[str, int] = {}
     dropped: dict[str, str] = {}
-    doc2 = _Doc(str(final))
+    doc2 = _Doc(str(final), screenshot=shot)
     for _ in range(5):
-        doc2 = _Doc(str(final))
-        doc2.build(_build_story(di, claims, pages))
+        doc2 = _Doc(str(final), screenshot=shot)
+        doc2.build(_build_story(di, claims, pages, shot))
         resolved, dropped = resolve_claim_pages(_pdf_page_texts(final), claims, c)
         supported = {k: v for k, v in claims.items() if k in resolved}
         if resolved == pages and len(supported) == len(claims):
@@ -796,8 +840,8 @@ def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
         claims, pages = supported, resolved
     else:
         # last render predates the final drop; settle on what the PDF proves
-        doc2 = _Doc(str(final))
-        doc2.build(_build_story(di, claims, pages))
+        doc2 = _Doc(str(final), screenshot=shot)
+        doc2.build(_build_story(di, claims, pages, shot))
 
     # claims.json is written from a fresh read of the PDF on disk, so the file
     # can never list a claim its own pages do not support.

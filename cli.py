@@ -96,7 +96,10 @@ async def _autopilot_background(app) -> None:
                     model = saved.get("ai_model", DEFAULT_CONFIG.ai_model)
                     conc = int(saved.get("ai_concurrency", DEFAULT_CONFIG.ai_concurrency))
                     res = await run_ai_triage(
-                        db, api_base=api_base, api_key=api_key, model=model, limit=60, concurrency=conc
+                        db, api_base=api_base, api_key=api_key, model=model,
+                        limit=int(saved.get("ai_limit", DEFAULT_CONFIG.ai_limit)),
+                        concurrency=conc,
+                        timeout=float(saved.get("ai_timeout", DEFAULT_CONFIG.ai_timeout)),
                     )
                     m = res["metrics"]
                     if m["processed"] > 0:
@@ -198,6 +201,7 @@ def main() -> None:
                     model=saved.get("ai_model", DEFAULT_CONFIG.ai_model),
                     limit=args.limit,
                     concurrency=int(saved.get("ai_concurrency", DEFAULT_CONFIG.ai_concurrency)),
+                    timeout=DEFAULT_CONFIG.ai_timeout,
                 )
             )
             print(json.dumps(res, indent=2, ensure_ascii=False))

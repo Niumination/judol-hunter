@@ -289,6 +289,7 @@ def create_app(
                     model=cfg["ai_model"],
                     limit=max(5, min(2000, req.limit)),
                     concurrency=cfg["ai_concurrency"],
+                    timeout=DEFAULT_CONFIG.ai_timeout,
                 )
             except Exception as exc:
                 logger.exception("AI triage task failed: %s", exc)

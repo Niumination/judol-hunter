@@ -441,7 +441,10 @@ def main() -> int:
     message_lines.append(f"Fetch: {'ok' if fetch_ok else 'gagal'} {fetch_note}".strip())
     message = "\n".join(message_lines)
 
-    summary["takedown"] = takedown["data"]
+    summary["takedown"] = {
+        "counts": takedown["data"].get("counts", {}),
+        "queue": takedown["data"].get("queue", {}),
+    }
     summary["new_prs"] = len(new_prs)
     summary["new_branches"] = len(new_branches)
     summary["message"] = message

@@ -103,7 +103,14 @@ def build_data() -> dict:
     manifest = _json(COORD / "manifest.json", {})
     queue = _jsonl(COORD / "queue.jsonl")
     backups = _jsonl(COORD / "backup.jsonl")
-    agents = _json(WATCH / "last_summary.json", {})
+    agents_raw = _json(WATCH / "last_summary.json", {})
+    agents = {}
+    if isinstance(agents_raw, dict):
+        # Keep only display fields. `last_summary.takedown` can contain the
+        # previous summary and recurse; never feed it back into the API model.
+        for key in ("generated_at_wib", "new_prs", "new_branches", "mac", "hermes", "other"):
+            if key in agents_raw:
+                agents[key] = agents_raw[key]
 
     enriched = []
     drafts_total = 0
