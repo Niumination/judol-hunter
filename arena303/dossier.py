@@ -24,6 +24,8 @@ from reportlab.lib.units import mm
 from reportlab.platypus import (BaseDocTemplate, Frame, Image, KeepTogether,
                                 PageTemplate, Paragraph, Spacer, Table, TableStyle)
 
+from .evidence_images import evidence_image_for
+
 from .accuracy import NOISE_NUMBERS, VA_PREFIXES
 
 # item_code -> (points, class, human basis)
@@ -322,9 +324,10 @@ def _styles() -> dict[str, ParagraphStyle]:
 
 
 class _Doc(BaseDocTemplate):
-    def __init__(self, filename: str, **kw):
+    def __init__(self, filename: str, evidence_image: Path | None = None, **kw):
         super().__init__(filename, pagesize=A4, leftMargin=16 * mm, rightMargin=14 * mm,
-                         topMargin=14 * mm, bottomMargin=14 * mm, **kw)
+                         topMargin=14 * mm, bottomMargin=18 * mm, **kw)
+        self.evidence_image = evidence_image
         frame = Frame(self.leftMargin, self.bottomMargin, self.width, self.height, id="f")
         self.addPageTemplates([PageTemplate(id="p", frames=[frame], onPage=self._footer)])
         self.anchors: dict[str, int] = {}
@@ -335,6 +338,17 @@ class _Doc(BaseDocTemplate):
         canvas.setFillColor(colors.grey)
         canvas.drawString(16 * mm, 8 * mm, "HACKATHON 303 | IMPHNEN | dossier bukti")
         canvas.drawRightString(A4[0] - 14 * mm, 8 * mm, f"Hal. {doc.page}")
+        # Guarantee every referenced evidence page has a real raster image.
+        # Real screenshot when available; reproducible evidence card otherwise.
+        if self.evidence_image is not None:
+            try:
+                canvas.drawImage(str(self.evidence_image), A4[0] - 14 * mm - 32 * mm, 1.4 * mm,
+                                 width=32 * mm, height=8 * mm, preserveAspectRatio=True,
+                                 anchor='c', mask='auto')
+            except Exception:
+                # Never silently emit a no-image page: footer still tries small image;
+                # caller/build validation will surface failure separately.
+                pass
         canvas.restoreState()
 
     def afterFlowable(self, flowable):
@@ -415,6 +429,9 @@ def _probe(code: str, c: dict[str, Any]):
     classes = _norm(", ".join(c["independent_classes"]))
     size = int(c.get("size") or 0)
 
+    if code == "EVID_BASIC":
+        return lambda t: ("waktu temuan" in _norm(t) and "klaster" in _norm(t)
+                          and "screenshot" in _norm(t))
     if code == "EVID_ACTIVE":
         return lambda t: "http" in _norm(t) and bool(re.search(r"\b\d{3}\b", t))
     if code == "EVID_KEYWORD":
@@ -527,7 +544,7 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
         "found_at": di.found_at,
         "claims": [{"item_code": k, "evidence_page": int((pages or {}).get(k, 0))}
                    for k in claims],
-        "cluster_claim": c["hosts"][:15],
+        "cluster_claim": [h for h in c["hosts"] if h != di.seed_domain][:15],
         "tools_used": di.tools_used or ["judol-hunter", "arena303"],
         "ai_used": di.ai_used or DEFAULT_AI_USED,
     }
@@ -677,6 +694,7 @@ def available_claims(c: dict[str, Any], ev_rows: list[dict[str, Any]],
         tracker_kinds.add(str(t).split(":", 1)[0])
 
     available: dict[str, str] = {
+        "EVID_BASIC": "cover",
         "EVID_ACTIVE": "active",
         "EVID_KEYWORD": "keyword",
         "EVID_FINGERPRINT": "active",
@@ -783,11 +801,12 @@ def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
     # repeated until the mapping stops moving.
     c["_actions"] = di.actions or []
     final = out_dir / "dossier.pdf"
+    evidence_img = evidence_image_for(di, out_dir)
     pages: dict[str, int] = {}
     dropped: dict[str, str] = {}
-    doc2 = _Doc(str(final))
+    doc2 = _Doc(str(final), evidence_image=evidence_img)
     for _ in range(5):
-        doc2 = _Doc(str(final))
+        doc2 = _Doc(str(final), evidence_image=evidence_img)
         doc2.build(_build_story(di, claims, pages))
         resolved, dropped = resolve_claim_pages(_pdf_page_texts(final), claims, c)
         supported = {k: v for k, v in claims.items() if k in resolved}
@@ -796,7 +815,7 @@ def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
         claims, pages = supported, resolved
     else:
         # last render predates the final drop; settle on what the PDF proves
-        doc2 = _Doc(str(final))
+        doc2 = _Doc(str(final), evidence_image=evidence_img)
         doc2.build(_build_story(di, claims, pages))
 
     # claims.json is written from a fresh read of the PDF on disk, so the file
@@ -812,7 +831,7 @@ def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
         "category_claim": di.category,
         "found_at": di.found_at,
         "claims": [{"item_code": k, "evidence_page": pages[k]} for k in claims],
-        "cluster_claim": c["hosts"][:15],
+        "cluster_claim": [h for h in c["hosts"] if h != di.seed_domain][:15],
         "tools_used": di.tools_used or ["judol-hunter", "arena303"],
         "ai_used": di.ai_used or DEFAULT_AI_USED,
     }

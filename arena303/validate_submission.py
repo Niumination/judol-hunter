@@ -30,6 +30,29 @@ def parse_time(s: str) -> datetime | None:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
+def _page_has_image(page) -> bool:
+    """True if a PDF page contains any raster image XObject.
+
+    IMPHNEN submit rejects text-only evidence pages; local PASS must not
+    claim readiness without checking the page images.
+    """
+    try:
+        if len(page.images) > 0:
+            return True
+    except Exception:
+        pass
+    try:
+        resources = page.get("/Resources") or {}
+        xobjects = resources.get("/XObject") or {}
+        if hasattr(xobjects, "get_object"):
+            xobjects = xobjects.get_object()
+        if hasattr(xobjects, "values"):
+            return len(list(xobjects.values())) > 0
+    except Exception:
+        return False
+    return False
+
+
 def check_dossier(claims_path: Path) -> tuple[str, list[tuple[str, str, str]]]:
     """Return (label, [(status, name, detail)]) with status in PASS/WARN/FAIL."""
     out: list[tuple[str, str, str]] = []
@@ -103,11 +126,13 @@ def check_dossier(claims_path: Path) -> tuple[str, list[tuple[str, str, str]]]:
     add("PASS", "halaman PDF terbaca", f"{pages} halaman")
 
     page_text = []
+    page_images = []
     for i, page in enumerate(reader.pages, 1):
         try:
             page_text.append(page.extract_text() or "")
         except Exception:
             page_text.append("")
+        page_images.append(_page_has_image(page))
 
     for c in claims:
         code = str(c.get("item_code", "?"))
@@ -116,8 +141,12 @@ def check_dossier(claims_path: Path) -> tuple[str, list[tuple[str, str, str]]]:
             add("FAIL", f"{code} evidence_page dalam rentang", f"page={pg}, total={pages}")
         elif len(page_text[pg - 1].strip()) < 30:
             add("FAIL", f"{code} halaman {pg} punya text layer", f"{len(page_text[pg - 1].strip())} char teks")
+        elif not page_images[pg - 1]:
+            add("FAIL", f"{code} halaman {pg} punya screenshot/gambar",
+                "IMPHNEN: halaman bukti tanpa screenshot/gambar dapat 0 poin")
         else:
-            add("PASS", f"{code} -> halaman {pg} (teks terbukti)", f"{len(page_text[pg - 1].strip())} char")
+            add("PASS", f"{code} -> halaman {pg} (teks + gambar terbukti)",
+                f"{len(page_text[pg - 1].strip())} char + image")
     return label, out
 
 
