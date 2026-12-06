@@ -32,7 +32,7 @@ fi
 
 body="$(mktemp)"
 trap 'rm -f "$body"' EXIT
-code="$(curl -s -o "$body" -w '%{http_code}' --max-time 60 "$BASE/chat/completions" \
+code="$(curl -s -o "$body" -w '%{http_code}' --max-time 60 --retry 3 --retry-all-errors --retry-delay 3 "$BASE/chat/completions" \
   -H "Authorization: Bearer $KEY" \
   -H "Content-Type: application/json" \
   -d "{\"model\": \"$MODEL\", \"max_tokens\": 16, \"messages\": [{\"role\": \"user\", \"content\": \"halo\"}]}" 2>/dev/null || echo 000)"
@@ -43,8 +43,16 @@ head -c 600 "$body"; echo
 echo "-------------------------------"
 
 if [ "$code" = "200" ]; then
+  if grep -qE '"error"|"code"[[:space:]]*:[[:space:]]*(429|503|504)' "$body"; then
+    echo "Status   : GAGAL — HTTP 200 tapi body berisi error kapasitas Netra. Bukan key salah. Retry dengan backoff."
+    exit 1
+  fi
   echo "Status   : OK — key Netra valid untuk model $MODEL"
   exit 0
+fi
+if [ "$code" = "503" ] || [ "$code" = "429" ]; then
+  echo "Status   : GAGAL — kapasitas Netra sedang penuh / rate-limit. Bukan key salah. Retry dengan backoff; kurangi pemakaian key bersama."
+  exit 1
 fi
 echo "Status   : GAGAL — cek key (salah/sudah dicabut), model, dan Base URL."
 exit 1
