@@ -31,7 +31,7 @@ from arena303.takedown_live import build_live as build_takedown_live
 logger = logging.getLogger(__name__)
 TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "index.html"
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SUBMIT_DEADLINE_WIB = "2026-12-07T00:00:00+07:00"
+SUBMIT_DEADLINE_WIB = "2026-12-06T13:30:00+07:00"
 # Surfaces never exposed to public (Cloudflare-edge) traffic, even as GET:
 # settings previews key material; all.csv dumps the full URL database.
 PUBLIC_BLOCKED_GET_PATHS = {"/api/settings", "/api/export/all.csv"}

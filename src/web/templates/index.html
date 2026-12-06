@@ -413,9 +413,9 @@
       </p>
       <div class="pub-grid">
         <div>
-          <div class="kpi-label">BATAS SUBMIT (WIB)</div>
-          <div class="kpi-val c-amber" id="pub-cd">--:--:--</div>
-          <div class="kpi-sub">Sen 7 Des · 00:00 WIB</div>
+          <div class="kpi-label">STATUS SUBMIT</div>
+          <div class="kpi-val c-amber" id="pub-cd">DITUTUP</div>
+          <div class="kpi-sub">Min 6 Des · 13.30 WIB · audit s.d. 14 Des</div>
         </div>
         <div>
           <div class="kpi-label">TERVERIFIKASI SIAP</div>
@@ -951,10 +951,10 @@ async function api(url, opts = {}) {
   return data;
 }
 
-// --- Live Countdown (Sab 5 Des 2026 00:00 WIB -> Sen 7 Des 2026 00:00 WIB) ---
+// --- Live Countdown (Sab 5 Des 2026 00:00 WIB -> Min 6 Des 2026 13:30 WIB) ---
 function updateCountdown() {
   const startMs = Date.parse('2026-12-05T00:00:00+07:00');
-  const endMs   = Date.parse('2026-12-07T00:00:00+07:00');
+  const endMs   = Date.parse('2026-12-06T13:30:00+07:00');
   const now = Date.now();
   const label = document.getElementById('cd-label');
   const timer = document.getElementById('cd-timer');
@@ -1537,12 +1537,12 @@ async function copyWriteup() {
   } catch { toast('Tekan Ctrl/Cmd+A lalu Ctrl/Cmd+C pada kotak teks.'); }
 }
 // --- Public status strip (judol.niumination.id) ---
-let pubDeadlineMs = Date.parse('2026-12-07T00:00:00+07:00');
+let pubDeadlineMs = Date.parse('2026-12-06T13:30:00+07:00');
 function tickPubCountdown() {
   const el = document.getElementById('pub-cd');
   if (!el) return;
   const diff = pubDeadlineMs - Date.now();
-  if (diff <= 0) { el.textContent = '00:00:00'; return; }
+  if (diff <= 0) { el.textContent = 'DITUTUP'; return; }
   const d = Math.floor(diff / 86400000);
   const h = Math.floor((diff % 86400000) / 3600000);
   const m = Math.floor((diff % 3600000) / 60000);
@@ -1552,7 +1552,7 @@ function tickPubCountdown() {
 }
 async function loadPublicStatus() {
   try {
-    const d = await api('/api/public-status');
+    const d = await api('/api/public-status?ts=' + Date.now(), { cache: 'no-store' });
     document.getElementById('pub-hero').hidden = false;
     if (d.deadline_wib) pubDeadlineMs = Date.parse(d.deadline_wib);
     const c = d.counts || {};
