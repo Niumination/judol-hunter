@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Any
 from xml.sax.saxutils import escape
 
+from xml.sax.saxutils import escape
+
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
@@ -23,6 +25,8 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (BaseDocTemplate, Frame, Image, KeepTogether,
                                 PageTemplate, Paragraph, Spacer, Table, TableStyle)
+
+from .accuracy import NOISE_NUMBERS, VA_PREFIXES
 
 # item_code -> (points, class, human basis)
 ITEMS: dict[str, tuple[int, str, str]] = {
@@ -132,6 +136,148 @@ def select_claims(available: dict[str, str]) -> dict[str, str]:
 DEFAULT_AI_USED = ["deepseek/deepseek-v4.1-flash:uncensored via Netra (api.netraruntime.com)"]
 
 
+_ACCOUNT_SHAPE = re.compile(r"^[\d\s\-.]{6,32}$")
+_JS_NOISE = re.compile(
+    r"(_0x|function\s*\(|dataLayer|htmlFooter|canonicalType|\bvar\b|\u003c"
+    r"|<[a-z/!]|url\(|data:|base64|\.svg|theme\d|background-|\{|\})", re.I)
+_DATE_SHAPE = re.compile(
+    r"\b\d{4}\s*[-\u2013/.]\s*\d{1,4}\b|\b\d{1,2}\s*[-/.]\s*\d{1,2}\s*[-/.]\s*\d{2,4}\b")
+_SEQUENCE = re.compile(r"0123456789|9876543210|(\d)\1{5,}")
+
+# A payment row counts as proof only when the number sits next to its own label.
+# The stale rows carry 220-char prose after a bank logo; a real deposit table
+# row is short, or has the label within PROXIMITY characters of the digits.
+PROXIMITY = 80
+
+
+def _clean_account(raw: Any, allow_mobile: bool = False) -> str | None:
+    """Normalize one account number, or None when it is not account-shaped.
+
+    Rejects what the old extractor emitted: "0 1 2 3 4 5 6 7 8 9" (an icon
+    sprite), "0819-…" (an Indonesian mobile), "2014 - 2026" (a footer year
+    range), "770 4 278 3 2 2 0 1 0 99" (eleven loose groups), and long repeats.
+    """
+    text = str(raw or "").strip()
+    if not _ACCOUNT_SHAPE.match(text):
+        return None
+    if _DATE_SHAPE.search(text):
+        return None
+    groups = [g for g in re.split(r"[\s\-.]+", text) if g]
+    if len(groups) > 4:
+        return None
+    digits = re.sub(r"\D", "", text)
+    if not (6 <= len(digits) <= 23):
+        return None
+    if _SEQUENCE.search(digits) or NOISE_NUMBERS.match(digits):
+        return None
+    # A DANA/OVO/GOPAY account IS a mobile number; a bank account is not.
+    if not allow_mobile and digits.startswith(("08", "62")) and len(digits) >= 10:
+        return None
+    return digits
+
+
+def _label_proximity(line: str, digits: str, label: str) -> bool:
+    """True when `digits` and `label` sit within PROXIMITY chars on the row."""
+    compact = re.sub(r"\s+", " ", line or "")
+    if not compact:
+        return False
+    lab = re.search(rf"\b{re.escape(label)}\b", compact, re.I)
+    if not lab:
+        return False
+    spaced = r"[\s\-.]?".join(re.escape(d) for d in digits)
+    num = re.search(spaced, compact)
+    if not num:
+        return False
+    return abs(num.start() - lab.start()) <= PROXIMITY
+
+
+def _deep_item_code(d: dict[str, Any]) -> str | None:
+    """Map one deep-scan hit to a DEEP_* item only when the body proves it.
+
+    A path is not evidence. `/.env` returning 66 KB of SPA HTML is a soft-200,
+    not a leaked environment file — the gate marks it as nothing. `DEEP_ENV` is
+    never claimed at all: imphnen.dev does not accept it, and the only hits on
+    this corpus are HTML shells.
+    """
+    status = str(d.get("status", ""))
+    if status not in ("200", "206", "301", "302"):
+        return None
+    path = str(d.get("path") or "")
+    blob = "\n".join(str(d.get(k) or "") for k in ("config", "snippet", "tail", "variables", "urls"))
+    if path == "/.git/config":
+        return "DEEP_GIT" if "[core]" in blob or "[remote" in blob else None
+    if path.endswith(".map") or "sourcemap" in path:
+        return "DEEP_SOURCEMAP" if ('"mappings"' in blob or '"sources"' in blob) else None
+    if "log" in path.lower():
+        return "DEEP_LOG" if re.search(r"\d{4}-\d{2}-\d{2}|\d{2}:\d{2}:\d{2}", blob) else None
+    if path.endswith("/") and ("Index of" in blob or "<a href=" in blob):
+        return "DEEP_DIRLIST"
+    return None
+
+
+def _verified_payments(pays: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """Keep only payment instruments whose row shows a labeled account number.
+
+    enriched.jsonl was written by an older extractor that emitted a bank row for
+    any prose mentioning "BCA", and a VA row for any `var=<digits>` assignment.
+    Those rows cannot support a PAY_* claim: the dossier would point at a page
+    that shows a bank logo, not an account. The gate re-applies the current
+    extractor contract (arena303.accuracy) row by row and drops what fails:
+
+    - the number must be account-shaped (_clean_account): not a date, not an
+      icon sprite, not an 08/62 mobile, not a JS/CSS fragment;
+    - the row must not carry JS/CSS/HTML debris (_JS_NOISE) or a date range;
+    - the instrument label must sit within PROXIMITY chars of the digits, or
+      the row must be short enough to be a table row on its own;
+    - VA prefixes must belong to a known gateway family.
+
+    Nothing is repaired or reformatted: a failing row is removed and the
+    dossier then states plainly that no account was found.
+    """
+    out: dict[str, list[dict[str, Any]]] = {"banks": [], "ewallets": [], "qris": [], "va": []}
+
+    def _row_ok(line: str, digits: str, label: str) -> bool:
+        if _JS_NOISE.search(line or "") or _DATE_SHAPE.search(line or ""):
+            return False
+        compact = re.sub(r"\s+", " ", line or "").strip()
+        # The dossier has to show the instrument name and the number on the
+        # same row; a number whose own label is absent is never that account.
+        if not re.search(rf"\b{re.escape(label)}\b", compact, re.I):
+            return False
+        if len(compact) <= 90:
+            return True
+        return _label_proximity(compact, digits, label)
+
+    for row in pays.get("banks") or []:
+        digits = _clean_account(row.get("number"))
+        if digits and _row_ok(str(row.get("line") or ""), digits, str(row.get("bank") or "")):
+            out["banks"].append(row)
+    for row in pays.get("ewallets") or []:
+        digits = _clean_account(row.get("number"), allow_mobile=True)
+        if digits and _row_ok(str(row.get("line") or ""), digits, str(row.get("wallet") or "")):
+            out["ewallets"].append(row)
+    for row in pays.get("qris") or []:
+        nmid = str(row.get("nmid") or "")
+        line = str(row.get("line") or "")
+        if re.fullmatch(r"ID\d{13,20}", nmid) and not _JS_NOISE.search(line):
+            out["qris"].append(row)
+    for row in pays.get("va") or []:
+        raw = str(row.get("number") or "")
+        line = str(row.get("line") or "")
+        if re.search(r"[\s\-.]", raw):      # a VA id is contiguous digits
+            continue
+        digits = re.sub(r"\D", "", raw)
+        prefix = next((p for p in sorted(VA_PREFIXES, key=len, reverse=True)
+                       if digits.startswith(p)), None)
+        if not prefix or not (10 <= len(digits) <= 19):
+            continue
+        if _JS_NOISE.search(line) or _DATE_SHAPE.search(line):
+            continue
+        if len(line) <= 90 or re.search(r"\b(va|virtual\s*account)\b", line, re.I):
+            out["va"].append(row)
+    return out
+
+
 @dataclass
 class DossierInput:
     seed_domain: str
@@ -199,6 +345,17 @@ class _Doc(BaseDocTemplate):
             self.anchors[anchor] = self.page
 
 
+def _safe(value: Any) -> str:
+    """Escape a data-derived string for ReportLab's mini-XML parser.
+
+    Page titles and deep-scan dumps carry raw `<` (e.g. a template title like
+    `<title>` or an HTML fragment in .git/config). ReportLab treats `<` as a
+    tag opener and the whole dossier render dies on `unclosed tags`, so every
+    cell and every interpolated paragraph value goes through here.
+    """
+    return escape(str(value))
+
+
 def _P(text: str, style: ParagraphStyle, anchor: str | None = None) -> Paragraph:
     p = Paragraph(text, style)
     if anchor:
@@ -231,7 +388,7 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
 
     # 1. cover
     story.append(_P("Dossier Temuan — Hackathon 303", st["h1"], "cover"))
-    story.append(_P(f"Seed domain: <b>{di.seed_domain}</b>", st["body"]))
+    story.append(_P(f"Seed domain: <b>{_safe(di.seed_domain)}</b>", st["body"]))
     cover = [
         ["Field", "Nilai"],
         ["Submission ID", di.submission_id],
@@ -306,7 +463,7 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
     story.append(_table(rows, [50 * mm, 14 * mm, 30 * mm, 81 * mm], st["small"]))
     story.append(_P("Elemen judi daring yang terverifikasi", st["h3"]))
     story.append(_P("Kata kunci yang muncul pada halaman: " +
-                    ", ".join(c["judol_terms"][:20]) if c["judol_terms"] else
+                    _safe(", ".join(c["judol_terms"][:20])) if c["judol_terms"] else
                     "Kata kunci tidak terekstrak otomatis; verifikasi manual pada halaman utama.", st["body"], "keyword"))
 
     # 4. cluster
@@ -318,16 +475,16 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
     story.append(_table(rows, [50 * mm, 30 * mm, 95 * mm], st["small"]))
     if c["weak_classes"]:
         story.append(_P(
-            "Peringatan metodologis: kelas sinyal lemah (" + ", ".join(c["weak_classes"]) +
+            "Peringatan metodologis: kelas sinyal lemah (" + _safe(", ".join(c["weak_classes"])) +
             ") tidak dipakai sebagai bukti tunggal. Klaster berdiri karena minimal dua kelas "
             "independen saling menguatkan.", st["body"]))
     infra_bits = []
     if c.get("shared_payment_backend"):
-        infra_bits.append("<b>Backend pembayaran bersama:</b> " + str(c["shared_payment_backend"]))
+        infra_bits.append("<b>Backend pembayaran bersama:</b> " + _safe(c["shared_payment_backend"]))
     if c.get("takedown_path"):
-        infra_bits.append("<b>Jalur takedown:</b> " + str(c["takedown_path"]))
+        infra_bits.append("<b>Jalur takedown:</b> " + _safe(c["takedown_path"]))
     if c.get("roots"):
-        infra_bits.append("<b>Root domain (%d):</b> " % len(c["roots"]) + ", ".join(str(r) for r in c["roots"][:10]))
+        infra_bits.append("<b>Root domain (%d):</b> " % len(c["roots"]) + _safe(", ".join(str(r) for r in c["roots"][:10])))
     if infra_bits:
         for bit in infra_bits:
             story.append(_P(bit, st["body"]))
@@ -353,7 +510,7 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
     # 6. ads
     story.append(_P("5. Jaringan iklan dan pelacak", st["h2"], "ads"))
     tr = c["signals"].get("tracker", [])
-    story.append(_P("Pelacak teridentifikasi: " + (", ".join(tr[:20]) if tr else "tidak ditemukan"), st["body"]))
+    story.append(_P("Pelacak teridentifikasi: " + (_safe(", ".join(tr[:20])) if tr else "tidak ditemukan"), st["body"]))
 
     # 7. deep
     story.append(_P("6. Pemeriksaan akses terbuka (read-only)", st["h2"], "deep"))
@@ -392,14 +549,21 @@ def _build_story(di: DossierInput, claims: dict[str, str], pages: dict[str, int]
     return story
 
 
-def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
-    out_dir.mkdir(parents=True, exist_ok=True)
-    c = di.cluster
-    ev_rows = [_host_evidence(di, h) for h in c["hosts"]]
-    ev_rows = [e for e in ev_rows if e]
-    # A claim only enters the set when the evidence that names it actually
-    # exists. `LINK_ALT` needs a host with >=2 mirrors; `ADS_AUDIT` needs two
-    # independent tracker families; anything else is left unclaimed.
+def available_claims(c: dict[str, Any], ev_rows: list[dict[str, Any]],
+                     actions: list[dict[str, Any]] | None = None) -> dict[str, str]:
+    """item_code -> evidence page key, for evidence that actually exists.
+
+    Single source of truth for both `build()` and `arena303.cli rank`: a
+    preview that scored differently from the dossier it previews would be a
+    lie with a progress bar. Every guard lives here:
+
+    - KLASTER_SIG2/3 need >=2 independent classes; KLASTER_10 needs >=10 hosts;
+    - LINK_ALT needs a host with >=2 mirrors;
+    - PAY_* only from _verified_payments output (see build());
+    - ADS_AUDIT needs two tracker families, ADS_NETWORK a real ad network;
+    - DEEP_* only from _deep_item_code (content proof, never path);
+    - ACT_* only from a recorded action with a real rail.
+    """
     mirror_ok = any(len(_lit(e.get("mirrors")) or []) >= 2 for e in ev_rows) or bool(c.get("mirrors"))
     tracker_kinds: set[str] = set()
     for e in ev_rows:
@@ -440,19 +604,72 @@ def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
         if len(tracker_kinds) >= 2:
             available["ADS_AUDIT"] = "ads"
     for d in c["deep"]:
-        p = d.get("path", "")
-        if p == "/.git/config":
-            available["DEEP_GIT"] = "deep"
-        elif p == "/.env":
-            available["DEEP_ENV"] = "deep"
-        elif "log" in p:
-            available["DEEP_LOG"] = "deep"
-    if di.actions:
-        rails = {a.get("rail", "").lower() for a in di.actions}
-        if any("abuse" in r or "host" in r or "registrar" in r for r in rails):
+        code = _deep_item_code(d)
+        if code:
+            available[code] = "deep"
+    for a in (actions or []):
+        rail = str(a.get("rail", "")).lower()
+        if any(k in rail for k in ("abuse", "host", "registrar")):
             available["ACT_TICKET"] = "act"
-        if any("komdigi" in r or "trustpositif" in r or "aduan" in r for r in rails):
+        if any(k in rail for k in ("komdigi", "trustpositif", "aduan")):
             available["ACT_ADUAN"] = "act"
+    return available
+
+
+def score_cluster(c: dict[str, Any], evidence: dict[str, dict[str, Any]],
+                  actions: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """Score one cluster with exactly the gates `build()` applies.
+
+    `rank` and the `dossier --top` selection both call this, so the queue a
+    preview ranks is the queue that gets rendered. Payment rows are verified
+    here too: without that, a stale bank row enters the cap-20 budget and
+    silently evicts a claim that does have evidence.
+    """
+    ev_rows = [evidence.get(h) or {} for h in c["hosts"]]
+    ev_rows = [e for e in ev_rows if e]
+    pays = _verified_payments(c.get("payments") or {})
+    view = dict(c)
+    view["payments"] = pays
+    claims = select_claims(available_claims(view, ev_rows, actions))
+    return {
+        "seed": c["hosts"][0],
+        "size": c["size"],
+        "classes": list(c["independent_classes"]),
+        "claims": claims,
+        "points": sum(ITEMS[k][0] for k in claims),
+    }
+
+
+def rank_clusters(clusters: list[dict[str, Any]], evidence: dict[str, dict[str, Any]],
+                  actions: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+    """Highest points first; ties by classes, size, then seed for determinism."""
+    scored = [score_cluster(c, evidence, actions) for c in clusters]
+    scored.sort(key=lambda r: (-r["points"], -len(r["classes"]), -r["size"], r["seed"]))
+    return scored
+
+
+def build(di: DossierInput, out_dir: Path) -> dict[str, Any]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    c = di.cluster
+    # Stale payment rows from the old extractor are dropped before anything
+    # reads them: cover summary, PAY_* claim selection and the pay table all
+    # see the same verified set, so no page claims an account it does not show.
+    c["payments"] = _verified_payments(c.get("payments") or {})
+    ev_rows = [_host_evidence(di, h) for h in c["hosts"]]
+    ev_rows = [e for e in ev_rows if e]
+    # A claim only enters the set when the evidence that names it actually
+    # exists. `LINK_ALT` needs a host with >=2 mirrors; `ADS_AUDIT` needs two
+    # independent tracker families; anything else is left unclaimed.
+    mirror_ok = any(len(_lit(e.get("mirrors")) or []) >= 2 for e in ev_rows) or bool(c.get("mirrors"))
+    tracker_kinds: set[str] = set()
+    for e in ev_rows:
+        tr = _lit(e.get("trackers")) or {}
+        if isinstance(tr, dict):
+            tracker_kinds.update(tr.keys())
+    for t in c["signals"].get("tracker", []):
+        tracker_kinds.add(str(t).split(":", 1)[0])
+
+    available = available_claims(c, ev_rows, di.actions)
 
     claims = select_claims(available)
 

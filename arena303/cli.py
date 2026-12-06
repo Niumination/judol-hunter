@@ -84,9 +84,14 @@ def dossier(args: argparse.Namespace) -> None:
             host = urlparse(str(row.get("url", ""))).netloc.lower()
             if host and host not in evidence:
                 evidence[host] = row
+    # Pick by score, not file order: `--top 6` must mean the six best units,
+    # otherwise a 20-point cluster sits unrendered behind a bigger 11-point one.
+    ranked = dossier_mod.rank_clusters(clusters, evidence)
+    by_seed = {c["hosts"][0]: c for c in clusters}
+    chosen = [by_seed[r["seed"]] for r in ranked[: args.top]]
     out_root = DATA / "dossiers"
     made = []
-    for i, c in enumerate(clusters[:args.top], 1):
+    for i, c in enumerate(chosen, 1):
         seed = c["hosts"][0]
         sid = f"SUB-{i:04d}"
         out_dir = out_root / f"{i:03d}-{seed.replace('.', '_')}"
@@ -100,6 +105,40 @@ def dossier(args: argparse.Namespace) -> None:
         print(f"{sid} {seed:40s} hosts={c['size']:3d} pts={res['total_points']:2d} pages={res['pages']}")
     out_root.mkdir(parents=True, exist_ok=True)
     (DATA / "dossiers" / "index.json").write_text(json.dumps(made, indent=1, ensure_ascii=False), encoding="utf-8")
+
+
+def _evidence_table() -> dict[str, dict[str, Any]]:
+    """host -> stored enrichment row, so ranking reads the same evidence the
+    dossier renders instead of guessing from the cluster blob."""
+    evidence: dict[str, dict[str, Any]] = {}
+    enriched = DATA / "enriched.jsonl"
+    if not enriched.exists():
+        return evidence
+    for line in enriched.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except Exception:
+            continue
+        host = urlparse(str(row.get("url", ""))).netloc.lower()
+        if host and host not in evidence:
+            evidence[host] = row
+    return evidence
+
+
+def rank(args: argparse.Namespace) -> None:
+    """Score every cluster with the dossier's own gates, without rendering."""
+    clusters = json.loads((DATA / "clusters.json").read_text())
+    scored = dossier_mod.rank_clusters(clusters, _evidence_table())
+    top = scored[: args.top]
+    if args.json:
+        print(json.dumps(top, indent=1, ensure_ascii=False))
+        return
+    for i, r in enumerate(top, 1):
+        print(f"{i:2d} pts={r['points']:2d} hosts={r['size']:4d} "
+              f"classes={'+'.join(r['classes']):24s} {r['seed']}")
+    print(f"-- {len(scored)} clusters, top {len(top)} = {sum(r['points'] for r in top)} points")
 
 
 def main() -> None:
@@ -119,6 +158,10 @@ def main() -> None:
     d.add_argument("--team", default="Niumination")
     d.add_argument("--found-at", default="2026-12-05T00:30:00+07:00")
     d.set_defaults(fn=dossier)
+
+    r = sub.add_parser("rank"); r.add_argument("--top", type=int, default=60)
+    r.add_argument("--json", action="store_true")
+    r.set_defaults(fn=rank)
 
     args = ap.parse_args()
     args.fn(args)

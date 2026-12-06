@@ -12,16 +12,42 @@ one mega-cluster.
 """
 from __future__ import annotations
 
+import ast
 import json
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote, urlparse
 
-CLASSES = ("favicon", "tracker", "cert", "apk", "infra", "pattern")
+CLASSES = ("favicon", "tracker", "cert", "apk", "infra", "pattern", "mirror")
 WEAK = {"infra", "pattern"}
-STRONG = {"favicon", "tracker", "cert", "apk"}
+STRONG = {"favicon", "tracker", "cert", "apk", "mirror"}
+
+# Mirror domains that say nothing about the operator: fonts, CDNs, social,
+# e-commerce and analytics platforms. Left in, they merge the whole corpus
+# ("fonts.googleapis.com" alone is shared by 1,280 hosts). Values are decoded
+# and lowercased before this check; see normalize_mirror().
+MIRROR_PLATFORM = {
+    "fonts.googleapis.com", "fonts.gstatic.com", "www.gstatic.com", "schema.org",
+    "twitter.com", "www.twitter.com", "cdnjs.cloudflare.com", "cdn.jsdelivr.net",
+    "unpkg.com", "code.jquery.com", "ajax.googleapis.com", "www.googletagmanager.com",
+    "www.google-analytics.com", "www.googleadservices.com", "static.cloudflareinsights.com",
+    "res.cloudinary.com", "connect.facebook.net", "www.facebook.com", "facebook.com",
+    "ik.imagekit.io", "i.imgur.com", "i.postimg.cc", "imgku.io", "images.linkcdn.cloud",
+    "blogger.googleusercontent.com", "i.gyazo.com", "t.me", "wa.me", "api.whatsapp.com",
+    "instagram.com", "www.instagram.com", "youtube.com", "www.youtube.com", "a.id",
+    "cdn.ampproject.org", "en.wikipedia.org", "id.pinterest.com", "getbutton.io",
+    "s.w.org", "w.org", "gravatar.com", "play.google.com", "s.go-mpulse.net",
+    "s2.go-mpulse.net", "m72rctvyd7qdq2jknxoa-f-baf5d2a7a-clientnsv4-s.akamaihd.net",
+}
+
+# A mirror key shared by more than this many hosts is a platform artefact, not
+# an operator fingerprint. Measured on the corpus: keys at 2-4 hosts are brand
+# infrastructure (deep-pay, kikototo, idnsp, pragmaticplay); at 5+ they are
+# samsung/searchapi/cloudfront noise.
+MIRROR_MAX_HOSTS = 4
 STOP_STEMS = {
     "daftar", "login", "slot", "gacor", "maxwin", "rtp", "bonus", "judol",
     "situs", "online", "terpercaya", "pages", "dev", "www", "www.", "link",
@@ -46,6 +72,43 @@ def root_of(host: str) -> str:
     if parts[-2] in two_level and len(parts) >= 3:
         return ".".join(parts[-3:])
     return ".".join(parts[-2:])
+
+
+def _decode(v: Any) -> Any:
+    """enriched.jsonl stores some fields as repr() strings; decode them."""
+    if isinstance(v, str):
+        try:
+            return ast.literal_eval(v)
+        except Exception:
+            return v
+    return v
+
+
+def normalize_mirror(value: str) -> str | None:
+    """Decode and reduce one mirror entry to a host key, or None if it proves
+    nothing about the operator.
+
+    Two traps measured on the real corpus:
+    - `%2F`-encoded entries: `%2Faccount.booking.com` is `/account.booking.com`;
+      left encoded it mints a fake key, left as a path urlparse finds no netloc.
+    - urlparse reads `/account.booking.com` as path, not netloc, so a leading
+      slash must be stripped before parsing or every such key is silently lost.
+    """
+    text = unquote(str(value)).strip().lower()
+    if not text:
+        return None
+    text = text.lstrip("/")
+    if "//" in text:
+        text = text.split("//", 1)[1]
+    if not text:
+        return None
+    host = text.split("/")[0].split("?")[0].split("#")[0]
+    host = host.split("@")[-1].split(":")[0]
+    if host.startswith("www."):
+        host = host[4:]
+    if "." not in host or not re.fullmatch(r"[a-z0-9.\-]+", host) or host in MIRROR_PLATFORM:
+        return None
+    return host
 
 
 def load_enriched(path: Path) -> list[Node]:
@@ -82,10 +145,27 @@ def load_enriched(path: Path) -> list[Node]:
             stem = re.sub(r"[^a-z]", "", stem)
             if len(stem) >= 5 and stem not in STOP_STEMS:
                 sig["pattern"].add(f"stem:{stem}")
+            mirrors = {m for m in (normalize_mirror(x) for x in (_decode(d.get("mirrors")) or [])
+                                   if isinstance(x, str)) if m}
+            if len(mirrors) >= 2:
+                sig["mirror"].update(mirrors)
             nodes.append(Node(url=d["url"], host=host, root=root_of(host), signals=sig,
                               meta={"title": d.get("title", ""), "payments": d.get("payments", {}),
                                     "deep": d.get("deep", {}), "judol_terms": d.get("judol_terms", []),
                                     "mirrors": d.get("mirrors", []), "status": d.get("status")}))
+    # A mirror shared by more than MIRROR_MAX_HOSTS sites is platform noise
+    # (searchapi.samsung.com, cloudfront distributions), not an operator key.
+    if any("mirror" in n.signals for n in nodes):
+        counts: dict[str, int] = defaultdict(int)
+        for n in nodes:
+            for key in n.signals.get("mirror", ()):  # noqa: E501
+                counts[key] += 1
+        for n in nodes:
+            kept = {k for k in n.signals.get("mirror", ()) if counts[k] <= MIRROR_MAX_HOSTS}
+            if kept:
+                n.signals["mirror"] = kept
+            else:
+                n.signals.pop("mirror", None)
     return nodes
 
 
