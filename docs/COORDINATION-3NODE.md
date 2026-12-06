@@ -331,3 +331,19 @@ Operasi dianggap selesai hanya jika:
 - RUNLOG berisi: queue awal, unit yang di-skip beserta alasan, insiden,
   keputusan operator, dan statistik akhir.
 - `validate_submission.py` PASS untuk semua dossier yang dikirim.
+
+## 12. Penutupan 2026-12-06
+
+Submit ditutup panitia **Min 6 Des 13.30 WIB**. Dashboard tim berhenti di
+**2 submission, skor sementara 9,1, rank #266**:
+
+- `CL-00002` — `7sistersfoundation.pages.dev`: 4 poin item + 5 kredit
+  konfirmasi = 9; `0/5` update.
+- `CL-01037` — `abong-d365lifewithoutcode-microsoft-teams-with-business-vo.pages.dev`:
+  0 poin; semua item ditolak karena halaman bukti tidak memuat gambar; `0/5`
+  update.
+
+Tidak ada submit baru setelah penutupan. Satu-satunya jalur skor yang mungkin
+tersisa adalah update seed yang sama bila dashboard masih menerimanya; jika
+tidak, hasil final dan pekerjaan VPS ditutup. Rincian ada di
+`docs/FINAL-2026-12-06.md`. **Status tugas: DONE / CLOSED.**

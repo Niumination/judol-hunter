@@ -114,6 +114,13 @@ def build_data() -> dict:
             if key in agents_raw:
                 agents[key] = agents_raw[key]
 
+    guard_raw = _json(WATCH / "takedown_guard.json", {})
+    guard = {}
+    if isinstance(guard_raw, dict):
+        for key in ("last_run_at", "last_status", "last_result_count", "last_alert_at", "last_result_at"):
+            if key in guard_raw:
+                guard[key] = guard_raw[key]
+
     enriched = []
     drafts_total = 0
     sent_total = 0
@@ -165,6 +172,7 @@ def build_data() -> dict:
         "readiness": enriched,
         "tracking": tracking,
         "agents": agents,
+        "guard": guard,
         "links": {
             "live": "/takedown",
             "api": "/api/takedown",
@@ -243,6 +251,19 @@ def _render_agents(data: dict) -> str:
     return "\n".join(out)
 
 
+def _render_guard(data: dict) -> str:
+    g = data.get("guard") or {}
+    if not g:
+        return "<h2>Guard hasil takedown</h2><p class='muted'>Guard belum pernah jalan.</p>"
+    lines = [
+        f"<li><b>Status terakhir</b> — {_esc(g.get('last_status', '-'))}</li>",
+        f"<li><b>Hasil nyata terhitung</b> — {_esc(g.get('last_result_count', 0))}</li>",
+        f"<li><b>Run terakhir</b> — {_esc(g.get('last_run_at', '-'))}</li>",
+        f"<li><b>Alert terakhir</b> — {_esc(g.get('last_alert_at', '-'))}</li>",
+    ]
+    return "<h2>Guard hasil takedown</h2><ul>" + "".join(lines) + "</ul>"
+
+
 def render_html(data: dict) -> str:
     c = data["counts"]
     q = data["queue"]
@@ -266,6 +287,7 @@ def render_html(data: dict) -> str:
     rows = _render_rows(data) or "<tr><td colspan='8' class='muted'>Belum ada readiness takedown.</td></tr>"
     tracking = _render_tracking(data) or "<tr><td colspan='7' class='muted'>Belum ada tracking.</td></tr>"
     agents = _render_agents(data)
+    guard_block = _render_guard(data)
     return f"""<!doctype html>
 <html lang="id"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <meta http-equiv="refresh" content="30"/>
@@ -291,7 +313,8 @@ def render_html(data: dict) -> str:
 <table><thead><tr><th>Seed</th><th>Rail</th><th>Target</th><th>Sent at</th><th>Ref ID</th><th>Acked</th><th>Effect</th></tr></thead><tbody>{tracking}</tbody></table>
 <h2>Agent / PR masuk</h2>
 {agents}
-<p class="muted">API: <a href="/api/takedown">/api/takedown</a> · Sumber: readiness.json, tracking.csv, coord manifest, watch summary. Tidak ada auto-takedown.</p>
+{guard_block}
+<p class="muted">API: <a href="/api/takedown">/api/takedown</a> · Sumber: readiness.json, tracking.csv, coord manifest, watch summary, guard. Tidak ada auto-takedown.</p>
 </div></body></html>"""
 
 
