@@ -1,0 +1,52 @@
+{
+  "checked_at_wib": null,
+  "dashboard_url": "https://imphnen.dev/hackaton-anti-judol/submit",
+  "logged_in": null,
+  "team_name": "Niumination",
+  "bundle_run_id": "judol-20261206-0159",
+  "bundle_sha256_verified": "8ee598c906bc617a806c9e614076083ede3e72e8e3a06c50e6c9cac96b5b807c",
+  "bundle_integrity": {
+    "queue_sha256_match": true,
+    "backup_sha256_match": true,
+    "units_hash_matched": 91,
+    "units_hash_mismatch": 0,
+    "pages_without_text_layer": 0,
+    "claims_structural_problems": 0,
+    "unique_primary_seeds": 60,
+    "unique_cluster_ids": 60,
+    "sum_primary_points": 699
+  },
+  "before_submit": {
+    "board_snapshot_wib": "2026-12-06T02:50:58+07:00",
+    "board_teams_listed": 1346,
+    "board_top_visible_score": 31,
+    "board_notes": "Papan publik menyamarkan nama tim (mis. 'I** F**** B**** B**'); skor tim sendiri tidak terbaca dari papan tanpa login. Snapshot ini hanya konteks, bukan pengganti baseline."
+  },
+  "resolver_findings": {
+    "submit_path": "/hackaton-anti-judol/submit",
+    "unauthenticated": "302 -> /hackaton-anti-judol/masuk?next=/hackaton-anti-judol/submit",
+    "login_methods": ["google-sso", "magic-link-email"],
+    "public_api": "tidak ada endpoint anonim (semua /api/* yang dicoba 404); baseline wajib dari sesi login",
+    "seeds_already_submitted_hint": "belum diketahui — isi dari dashboard/tim"
+  },
+  "TO_FILL_ON_DASHBOARD": {
+    "logged_in": "true|false — konfirmasi sesi benar-benar aktif",
+    "team_name_shown": "nama tim seperti tampil di dashboard (harus Niumination / sesuai akun)",
+    "netra_key_visible": "salin HANYA status terpasang/tidak; jangan tempel nilai key di file ini",
+    "total_submissions_visible": "jumlah submission yang sudah tercatat (angka langkah 3)",
+    "last_submit_at_wib": "timestamp submit terakhir, atau null bila belum pernah",
+    "submitted_seeds": ["seed yang SUDAH pernah disubmit — VPS akan membuang seed ini dari rank 1-60"],
+    "form_mode": "SINGLE_SEED | BATCH_20 | OTHER — lihat form aslinya, jangan menebak",
+    "form_fields": ["daftar field yang benar-benar diminta form, urutan apa adanya"],
+    "accepts_files": "jenis file yang diterima (pdf, json, atau keduanya) dan batas ukuran bila tampil",
+    "captcha": "none | visible-captcha | invisible",
+    "submission_quota_shown": "batas jumlah submit/update yang dipamerkan dashboard, bila ada"
+  },
+  "abort_conditions_for_operator": [
+    "Form meminta batch link (mis. 20 link sekaligus) padahal queue disusun satu seed per dossier -> berhenti dan kabari VPS sebelum submit apa pun.",
+    "CAPTCHA muncul atau logout terjadi di tengah run -> screenshot lalu berhenti, jangan retry buta.",
+    "form_fields memuat field wajib yang tidak ingin dikirim (mis. NIK/HP pribadi) -> berhenti, minta keputusan operator.",
+    "Seed dari queue sudah muncul di submitted_seeds -> tandai duplikat, VPS akan mengisi dari backup rank 61+."
+  ],
+  "notes": "Diisi dari bukti bundle + pengamatan halaman publik. Yang bertanda TO_FILL_ON_DASHBOARD hanya bisa dipastikan setelah login; jangan menebak angka."
+}
