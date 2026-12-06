@@ -183,7 +183,7 @@ yang lolos gate dan minimal 10 poin.
 | 01:00 | Monitor | Submit unit rank 1 (satu-satunya "dry run" yang tetap dinilai) | — |
 | 01:06–07:00 | Ingest receipt tiap unit; rekonsiliasi | Submit berkala 5m30s; screenshot + receipt | Audit sampel |
 | 07:00–23:30 | Re-verify seed queue; ganti yang mati dengan backup; update bila perlu | Hanya submit backup/update; tetap cek jeda | Dokumentasi |
-| 23:30–23:45 | Final queue; pastikan 60 penuh atau alasan berhenti | Submit terakhir yang aman | Audit akhir |
+| 23:30–23:45 | Final queue; pastikan paket kirim terakhir penuh atau alasan berhenti | Rekonsiliasi; kirim terakhir manual sebelum 23:59 | Audit akhir |
 | 23:45 | rekonsiliasi internal | no auto-submit; kirim terakhir manual harus siap | — |
 | 23:50 | Terima receipt terakhir | Update terakhir (jika ada) | — |
 | 23:55 | RUNLOG final + statistik | Screenshot final dashboard | Laporan audit |
