@@ -121,16 +121,52 @@ def select_claims(available: dict[str, str]) -> dict[str, str]:
         if code.startswith("ACT_"):
             return 5
         return 6
-    chosen: dict[str, str] = {}
-    total = 0
     cls_rank = {"AUTO": 0, "SEMI": 1, "JURI": 2}
-    for code in sorted(filtered, key=lambda c: (tier(c), -ITEMS[c][0], cls_rank.get(ITEMS[c][1], 9))):
-        pts = ITEMS[code][0]
-        if total + pts > CAP:
-            continue
-        chosen[code] = filtered[code]
-        total += pts
-    return chosen
+    # Tie-break order: text-verified claims before the image-dependent one.
+    # EVID_BASIC asserts a screenshot exists, and some dossiers carry a
+    # fallback shot rather than the target page, so when two subsets score the
+    # same points the one that keeps text evidence is the safer claim to make.
+    # EVID_BASIC sorts last: it is the only claim that depends on an image
+    # rather than a text line, so on a points tie the subset that keeps text
+    # evidence wins. Tier alone cannot express that; the flag has to move it
+    # past every other tier, not just to the end of tier 0.
+    order = sorted(filtered, key=lambda c: (9 if c == "EVID_BASIC" else tier(c),
+                                            -ITEMS[c][0],
+                                            cls_rank.get(ITEMS[c][1], 9)))
+    values = [ITEMS[c][0] for c in order]
+
+    # Take the best subset that fits the cap, not the first subset that fits.
+    # Greedy in tier order loses points whenever a cheap base claim blocks a
+    # more valuable one: adding EVID_BASIC (1) pushed ADS_AUDIT (3) past the
+    # cap and every unit silently dropped from 20 to 18. Ties go to the subset
+    # that keeps earlier (higher-tier) claims, so ordering still means
+    # something when two subsets score the same.
+    n = len(order)
+    best_mask, best_key = 0, None
+    if n <= 14:
+        for mask in range(1 << n):
+            total = sum(values[i] for i in range(n) if mask >> i & 1)
+            if total > CAP:
+                continue
+            key = (total, tuple(1 if mask >> i & 1 else 0 for i in range(n)))
+            if best_key is None or key > best_key:
+                best_key, best_mask = key, mask
+    else:
+        # Wide pools (deep/pay/act claims) are rare; exact DP on total points,
+        # preferring earlier items on ties.
+        dp: dict[int, tuple[int, int]] = {0: (0, 0)}
+        for i, v in enumerate(values):
+            nxt = dict(dp)
+            for w, (pts, mask_) in dp.items():
+                w2 = w + v
+                if w2 > CAP:
+                    continue
+                cand = (pts + v, mask_ | (1 << i))
+                if w2 not in nxt or cand > nxt[w2]:
+                    nxt[w2] = cand
+            dp = nxt
+        best_mask = max(dp.values())[1]
+    return {order[i]: filtered[order[i]] for i in range(n) if best_mask >> i & 1}
 
 
 DEFAULT_AI_USED = ["deepseek/deepseek-v4.1-flash:uncensored via Netra (api.netraruntime.com)"]
