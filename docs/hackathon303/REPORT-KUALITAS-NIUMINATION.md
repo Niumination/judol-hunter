@@ -26,8 +26,9 @@ halaman bukti yang disubmit tidak memuat screenshot, sehingga 10 item ditolak.
 jadi gabungkan beberapa temuan atau olah jadi submisi terbaikmu. `claims.json`
 dan PDF harus baru (tidak boleh sama dengan yang pernah dikirim). Tidak ada API
 key. Batas: Min 6 Des 23.59 WIB. Sisa kirim: 1.” VPS tidak auto-submit; operator
-menyiapkan paket baru dan mengirim manual. Paket final dipilih karena **20 poin,
-klaster 28 host, 3 kelas independen, dan validator 10/10 PASS**; bukan file lama
+menyiapkan paket baru dan mengirim manual. Paket final dipilih karena **13 item
+(nominal 26 poin), klaster 28 host pada 20 root, 3 kelas independen, bukti teks+gambar
+per halaman terverifikasi probe dan validator PASS**; bukan file lama
 yang pernah disubmit.
 
 Yang tetap bisa diaudit sampai 14 Desember adalah bukti kerjanya: **49.348 URL**

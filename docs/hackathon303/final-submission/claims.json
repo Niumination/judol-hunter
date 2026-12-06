@@ -1,49 +1,61 @@
 {
-  "submission_id": "SUB-0003",
+  "submission_id": "SUB-FINAL-2026-12-06",
   "team": "Niumination",
   "seed_domain": "above.idealhoki88core.site",
   "category_claim": "judol",
-  "found_at": "2026-12-06T15:11:33+07:00",
+  "found_at": "2026-12-06T16:54:12+07:00",
   "claims": [
     {
-      "item_code": "EVID_ACTIVE",
+      "item_code": "EVID_BASIC",
       "evidence_page": 1
+    },
+    {
+      "item_code": "EVID_ACTIVE",
+      "evidence_page": 4
     },
     {
       "item_code": "EVID_KEYWORD",
-      "evidence_page": 1
+      "evidence_page": 5
     },
     {
       "item_code": "EVID_FINGERPRINT",
-      "evidence_page": 2
-    },
-    {
-      "item_code": "KLASTER_3",
-      "evidence_page": 3
-    },
-    {
-      "item_code": "KLASTER_10",
-      "evidence_page": 3
-    },
-    {
-      "item_code": "KLASTER_SIG2",
-      "evidence_page": 3
+      "evidence_page": 5
     },
     {
       "item_code": "KLASTER_SIG1",
-      "evidence_page": 3
+      "evidence_page": 6
+    },
+    {
+      "item_code": "KLASTER_SIG2",
+      "evidence_page": 6
+    },
+    {
+      "item_code": "KLASTER_3",
+      "evidence_page": 6
+    },
+    {
+      "item_code": "KLASTER_10",
+      "evidence_page": 6
     },
     {
       "item_code": "LINK_ALT",
-      "evidence_page": 2
+      "evidence_page": 7
     },
     {
       "item_code": "ADS_NETWORK",
-      "evidence_page": 4
+      "evidence_page": 8
     },
     {
       "item_code": "ADS_AUDIT",
-      "evidence_page": 4
+      "evidence_page": 8
+    },
+    {
+      "item_code": "LEGAL_CLAIM",
+      "evidence_page": 9
+    },
+    {
+      "item_code": "KLASTER_DOSSIER",
+      "evidence_page": 10
     }
   ],
   "cluster_claim": [
@@ -61,7 +73,20 @@
     "joker-51.weebly.com",
     "joker-53.weebly.com",
     "joker-68.weebly.com",
-    "kayatogelbbm.com"
+    "kayatogelbbm.com",
+    "kayatogelperintis.com",
+    "linnkly.com",
+    "logincepat-iwantogel2024.pages.dev",
+    "loginkaskus.pages.dev",
+    "mailbride.info",
+    "main.axes88demo2.com",
+    "maindwliveku.us",
+    "masukacc4d-46.xyz",
+    "mrujb30883.gobogil.one",
+    "rsbsabandung.com",
+    "storebet88-login.weebly.com",
+    "sv388-52.weebly.com",
+    "w8.polisitogel.dog"
   ],
   "tools_used": [
     "judol-hunter",

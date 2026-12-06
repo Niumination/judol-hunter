@@ -341,8 +341,9 @@ dikirim, **tidak ada API key**, batas **Min 6 Des 23.59 WIB**, `Sisa kirim: 1`.
 Koordinasi 3 mesin **tidak auto-submit**; hanya operator Mac/submitter yang
 mengirim manual. Paket final baru:
 `docs/hackathon303/final-submission/dossier.pdf` +
-`docs/hackathon303/final-submission/claims.json`, `validate_submission.py`
-10/10 PASS, checksum `SHA256SUMS`. Laporan kualitas terpisah:
+`docs/hackathon303/final-submission/claims.json` (13 item, nominal 26 poin,
+11 halaman), `validate_submission.py` + probe per halaman PASS, checksum
+`SHA256SUMS`. Laporan kualitas terpisah:
 `docs/hackathon303/REPORT-KUALITAS-NIUMINATION.pdf`.
 Notice: `docs/hackathon303/COMMITTEE-FINAL-NOTICE-2026-12-06.md`.
 
@@ -365,7 +366,7 @@ Update panitia terbaru menggantikan status “tidak ada submit baru” dengan
 
 Laporan kualitas final tersedia di
 `docs/hackathon303/REPORT-KUALITAS-NIUMINATION.pdf` (SHA-256
-`24c109e1…daf5ebd`) beserta Markdown-nya; bagian publik ada di
+`409f49cf…ccde`) beserta Markdown-nya; bagian publik ada di
 `https://judol.niumination.id`. Seluruh timer Telegram `judol-*` sudah
 dinonaktifkan, kredensial Telegram dihapus dari `.env`, dan service di-restart
 tanpa env Telegram. **Status tugas: VPS preparation DONE; final manual submit pending.**
