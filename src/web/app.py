@@ -7,12 +7,13 @@ import csv
 import io
 import json
 import logging
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import HTMLResponse, PlainTextResponse, StreamingResponse
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel
 
 from src.config import DEFAULT_CONFIG
@@ -29,6 +30,11 @@ from arena303.takedown_live import build_live as build_takedown_live
 
 logger = logging.getLogger(__name__)
 TEMPLATE_PATH = Path(__file__).resolve().parent / "templates" / "index.html"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SUBMIT_DEADLINE_WIB = "2026-12-07T00:00:00+07:00"
+# Surfaces never exposed to public (Cloudflare-edge) traffic, even as GET:
+# settings previews key material; all.csv dumps the full URL database.
+PUBLIC_BLOCKED_GET_PATHS = {"/api/settings", "/api/export/all.csv"}
 
 
 # ------------------------------------------------------------------
@@ -111,6 +117,22 @@ def create_app(
     app = FastAPI(title="Judol-Hunter Command Center", version="1.0.0", lifespan=lifespan)
     app.state.hunter = state
 
+    @app.middleware("http")
+    async def _public_readonly_guard(request: Request, call_next):
+        # Traffic through judgement subdomain (judol.niumination.id via
+        # Cloudflare Tunnel) carries CF-Connecting-IP. Public = read-only:
+        # mutations and credential/export surfaces are refused with 403.
+        # Direct loopback access (SSH-tunnel operator dashboard) carries no
+        # such header and keeps full control.
+        if "cf-connecting-ip" in request.headers:
+            mutating = request.method not in ("GET", "HEAD", "OPTIONS")
+            if mutating or request.url.path in PUBLIC_BLOCKED_GET_PATHS:
+                return JSONResponse(
+                    {"detail": "Mode publik Judol-Hunter bersifat read-only."},
+                    status_code=403,
+                )
+        return await call_next(request)
+
     def _effective_settings() -> Dict[str, Any]:
         saved = db.get_settings()
         return {
@@ -162,6 +184,65 @@ def create_app(
         stats["ai_configured"] = bool(cfg["ai_api_key"].strip())
         stats["jobs"] = db.recent_jobs(limit=12)
         return stats
+
+    @app.get("/api/public-status")
+    async def api_public_status(request: Request) -> Dict[str, Any]:
+        """Aggregate counters for the public dashboard (no domains/secrets)."""
+        stats = db.get_stats()
+        by_status = stats.get("by_status") or {}
+        bundle = None
+        try:
+            manifest = json.loads(
+                (REPO_ROOT / "arena303" / "data" / "coord" / "manifest.json").read_text(encoding="utf-8")
+            )
+            bundle = {
+                "run_id": manifest.get("run_id"),
+                "generated_at_wib": manifest.get("generated_at_wib"),
+                "candidates": manifest.get("candidates"),
+                "primary": manifest.get("primary"),
+                "backups": manifest.get("backups"),
+                "top4_points": [t.get("points") for t in manifest.get("top4", [])],
+                "top4_sizes": [t.get("cluster_size") for t in manifest.get("top4", [])],
+            }
+        except Exception:
+            bundle = None
+        takedown = None
+        try:
+            guard = json.loads(
+                (REPO_ROOT / "arena303" / "data" / "watch" / "takedown_guard.json").read_text(encoding="utf-8")
+            )
+            m = re.search(
+                r"Readiness: (\d+) cluster, (\d+) draft, (\d+) sent, (\d+) ref_id",
+                guard.get("last_message") or "",
+            )
+            takedown = {
+                "status": guard.get("last_status"),
+                "last_run_at": guard.get("last_run_at"),
+                "readiness": (
+                    {
+                        "clusters": int(m.group(1)),
+                        "drafts": int(m.group(2)),
+                        "sent": int(m.group(3)),
+                        "ref_id": int(m.group(4)),
+                    }
+                    if m
+                    else {}
+                ),
+            }
+        except Exception:
+            takedown = None
+        return {
+            "deadline_wib": SUBMIT_DEADLINE_WIB,
+            "readonly": "cf-connecting-ip" in request.headers,
+            "counts": {
+                "total": stats.get("total_urls") or sum(by_status.values()),
+                "ready": by_status.get("verified_ready", 0),
+                "submitted": by_status.get("submitted", 0) + by_status.get("valid_confirmed", 0),
+                "pending_verify": by_status.get("pending", 0) + by_status.get("discovered", 0),
+            },
+            "bundle": bundle,
+            "takedown": takedown,
+        }
 
     @app.get("/api/dorks")
     async def api_dorks() -> Dict[str, Any]:

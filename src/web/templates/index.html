@@ -354,6 +354,11 @@
   .mt-16 { margin-top: 16px; }
   .mb-8 { margin-bottom: 8px; }
   .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  /* Public status strip (judol.niumination.id) */
+  .pub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; }
+  .pub-hero { margin-bottom: 16px; border: 1px solid rgba(245,158,11,.35); }
+  #pub-ro-badge { background: #f59e0b; color: #1c1005; font-weight: 700; }
+  body.public-readonly button[disabled] { opacity: .45; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -396,6 +401,45 @@
 
   <!-- ===================== TAB 1: OVERVIEW & OPERATIONS ===================== -->
   <section id="tab-overview" class="tab-panel active">
+    <div class="card pub-hero" id="pub-hero" hidden>
+      <h3>
+        <span>📡 Status Publik — Hackathon Berantas Web Ilegal</span>
+        <span class="badge" id="pub-ro-badge" hidden>READ-ONLY</span>
+      </h3>
+      <p class="muted small mb-8">
+        Judol-Hunter memanen domain judi online secara pasif (OSINT read-only), memverifikasi 3 lapis, lalu menyusun
+        dossier klaster untuk submit manual ke panitia IMPHNEN dan pengiriman takedown ke registrar/hosting.
+        Panel ini publik dan read-only — kontrol operator hanya tersedia di dashboard lokal.
+      </p>
+      <div class="pub-grid">
+        <div>
+          <div class="kpi-label">BATAS SUBMIT (WIB)</div>
+          <div class="kpi-val c-amber" id="pub-cd">--:--:--</div>
+          <div class="kpi-sub">Sen 7 Des · 00:00 WIB</div>
+        </div>
+        <div>
+          <div class="kpi-label">TERVERIFIKASI SIAP</div>
+          <div class="kpi-val c-green" id="pub-ready">-</div>
+          <div class="kpi-sub">Siap dossier &amp; submit</div>
+        </div>
+        <div>
+          <div class="kpi-label">TOTAL UNIK TERPANTAU</div>
+          <div class="kpi-val" id="pub-total">-</div>
+          <div class="kpi-sub">Antrean verifikasi: <span id="pub-pending">-</span></div>
+        </div>
+        <div>
+          <div class="kpi-label">BUNDLE SUBMIT KE PANITIA</div>
+          <div class="kpi-val c-blue" id="pub-bundle">-</div>
+          <div class="kpi-sub" id="pub-bundle-sub">Memuat…</div>
+        </div>
+        <div>
+          <div class="kpi-label">TAKEDOWN · REF_ID NYATA</div>
+          <div class="kpi-val c-purple" id="pub-takedown">-</div>
+          <div class="kpi-sub" id="pub-takedown-sub">Memuat…</div>
+        </div>
+      </div>
+    </div>
+
     <div class="grid grid-5">
       <div class="card">
         <div class="kpi-label">SIAP SUBMIT (BLITZ)</div>
@@ -875,6 +919,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     if (tab === 'triage') loadTriage();
     if (tab === 'urls') loadUrlTable();
     if (tab === 'blitz') loadBatches();
+    if (tab === 'takedown') loadTakedownLive();
     if (tab === 'settings') loadSettings();
   });
 });
@@ -906,10 +951,10 @@ async function api(url, opts = {}) {
   return data;
 }
 
-// --- Live Countdown (Sab 5 Des 2026 00:00 WIB -> Min 6 Des 2026 00:00 WIB) ---
+// --- Live Countdown (Sab 5 Des 2026 00:00 WIB -> Sen 7 Des 2026 00:00 WIB) ---
 function updateCountdown() {
   const startMs = Date.parse('2026-12-05T00:00:00+07:00');
-  const endMs   = Date.parse('2026-12-06T00:00:00+07:00');
+  const endMs   = Date.parse('2026-12-07T00:00:00+07:00');
   const now = Date.now();
   const label = document.getElementById('cd-label');
   const timer = document.getElementById('cd-timer');
@@ -1369,6 +1414,81 @@ async function tableSetStatus(id, status) {
   refreshStats();
 }
 
+// --- Takedown Live Preview (read-only) ---
+async function loadTakedownLive() {
+  try {
+    const d = await api('/api/takedown');
+    const c = d.counts || {};
+    const q = d.queue || {};
+    document.getElementById('td-banner').textContent = d.banner || '';
+    document.getElementById('td-kpi-readiness').textContent = c.readiness || 0;
+    document.getElementById('td-kpi-drafts').textContent = c.drafts || 0;
+    document.getElementById('td-kpi-sent').textContent = c.sent || 0;
+    document.getElementById('td-kpi-ref').textContent = c.ref_ids || 0;
+    document.getElementById('td-kpi-queue').textContent = c.queue_total || 0;
+    document.getElementById('td-kpi-primary').textContent = c.queue_primary || 0;
+    document.getElementById('td-kpi-backup').textContent = c.queue_backup || 0;
+    document.getElementById('nav-takedown').textContent = c.readiness || 0;
+    document.getElementById('td-run-id').textContent = 'run: ' + (q.run_id || '-');
+
+    const top = q.top4 || [];
+    document.getElementById('td-top-queue').innerHTML = top.length
+      ? top.map(x => `<li>#${esc(x.rank)} <b>${esc(x.seed)}</b> — ${esc(x.points)} poin, ${esc(x.cluster_size)} host</li>`).join('')
+      : '<li class="muted">queue belum dibangun</li>';
+
+    const ag = d.agents || {};
+    document.getElementById('td-agent-time').textContent = ag.generated_at_wib ? 'update ' + ag.generated_at_wib : '-';
+    const blocks = [];
+    for (const key of ['mac', 'hermes', 'other']) {
+      const b = ag[key];
+      if (!b) continue;
+      const items = b.items || [];
+      blocks.push(`<div style="margin-bottom:8px;"><strong>${esc(b.label || key)}</strong>` +
+        (items.length
+          ? `<ul style="margin:4px 0 0;padding-left:16px;">${items.slice(0, 8).map(it => `<li><b>${esc(it.name)}</b> — ${esc(it.summary)}</li>`).join('')}</ul>`
+          : `<div class="muted">${esc(b.empty || 'Belum ada perubahan.')}</div>`) +
+        '</div>');
+    }
+    const g = d.guard || {};
+    if (Object.keys(g).length) {
+      blocks.push(`<div><strong>Guard hasil takedown</strong>` +
+        `<div class="small muted">${esc(g.last_status || '-')} · hasil nyata: ${esc(g.last_result_count ?? 0)} · run: ${esc(g.last_run_at || '-')}</div></div>`);
+    }
+    document.getElementById('td-agents-box').innerHTML = blocks.join('') || '<div class="muted">Belum ada ringkasan node.</div>';
+
+    const rd = d.readiness || [];
+    document.getElementById('td-readiness-tbody').innerHTML = rd.length ? rd.map(r => {
+      const stCls = r.ref_id ? 'b-ready' : r.sent ? 'b-sub' : 'b-rev';
+      const stTxt = r.ref_id ? 'REF SAVED' : r.sent ? 'SENT' : 'DRAFT';
+      const drafts = Object.keys(r.drafts || {});
+      const req = (r.requires || []).slice(0, 5).map(x => '• ' + esc(x)).join('<br/>') || '<span class="muted">-</span>';
+      return `<tr>
+        <td><b>${esc(r.seed)}</b><br/><span class="muted">${esc(r.submission_id)}</span></td>
+        <td>${esc(r.hosts_count)}</td>
+        <td>${esc(r.registrar)}<br/><span class="muted">${esc(r.registrar_abuse)}</span></td>
+        <td>${r.shared_hosting ? 'yes' : 'no'}</td>
+        <td><span class="badge ${stCls}">${stTxt}</span><br/><span class="muted">${esc(r.ref_id || 'no ref_id')}</span></td>
+        <td>${esc(r.acked || '')}</td>
+        <td>${req}</td>
+        <td>${drafts.length ? drafts.map(x => `<span class="badge b-mut">${esc(x)}</span>`).join(' ') : '<span class="muted">belum ada draft</span>'}</td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="8" class="muted">Belum ada readiness takedown.</td></tr>';
+
+    const tr = d.tracking || [];
+    document.getElementById('td-tracking-tbody').innerHTML = tr.length ? tr.map(x => `<tr>
+      <td>${esc(x.seed)}</td>
+      <td>${esc(x.rail)}</td>
+      <td>${esc(x.target)}</td>
+      <td>${esc(x.sent_at)}</td>
+      <td>${esc(x.ref_id || '-')}</td>
+      <td>${esc(x.acked || '-')}</td>
+      <td>${esc(x.effect || '-')}</td>
+    </tr>`).join('') : '<tr><td colspan="7" class="muted">Belum ada tracking.</td></tr>';
+  } catch (e) {
+    toast('Gagal memuat takedown live: ' + e.message, true);
+  }
+}
+
 // --- Settings & Write-Up ---
 async function loadSettings() {
   const s = await api('/api/settings');
@@ -1416,6 +1536,58 @@ async function copyWriteup() {
     toast('Markdown Write-Up tersalin!');
   } catch { toast('Tekan Ctrl/Cmd+A lalu Ctrl/Cmd+C pada kotak teks.'); }
 }
+// --- Public status strip (judol.niumination.id) ---
+let pubDeadlineMs = Date.parse('2026-12-07T00:00:00+07:00');
+function tickPubCountdown() {
+  const el = document.getElementById('pub-cd');
+  if (!el) return;
+  const diff = pubDeadlineMs - Date.now();
+  if (diff <= 0) { el.textContent = '00:00:00'; return; }
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  const pad = n => String(n).padStart(2, '0');
+  el.textContent = (d > 0 ? d + 'h ' : '') + `${pad(h)}:${pad(m)}:${pad(s)}`;
+}
+async function loadPublicStatus() {
+  try {
+    const d = await api('/api/public-status');
+    document.getElementById('pub-hero').hidden = false;
+    if (d.deadline_wib) pubDeadlineMs = Date.parse(d.deadline_wib);
+    const c = d.counts || {};
+    if (c.ready != null) document.getElementById('pub-ready').textContent = Number(c.ready).toLocaleString('id-ID');
+    if (c.total != null) document.getElementById('pub-total').textContent = Number(c.total).toLocaleString('id-ID');
+    if (c.pending_verify != null) document.getElementById('pub-pending').textContent = Number(c.pending_verify).toLocaleString('id-ID');
+    if (d.bundle) {
+      document.getElementById('pub-bundle').textContent = d.bundle.primary ?? '-';
+      const pts = (d.bundle.top4_points || []).join('/');
+      document.getElementById('pub-bundle-sub').textContent =
+        `Run ${d.bundle.run_id || '-'} · backup ${d.bundle.backups ?? 0} · top poin ${pts || '-'}`;
+    }
+    if (d.takedown) {
+      const r = d.takedown.readiness || {};
+      document.getElementById('pub-takedown').textContent = r.ref_id ?? '-';
+      document.getElementById('pub-takedown-sub').textContent =
+        `${r.clusters ?? '-'} klaster · ${r.drafts ?? '-'} draft · ${r.sent ?? '-'} sent · ${d.takedown.status || ''}`;
+    }
+    if (d.readonly) {
+      document.body.classList.add('public-readonly');
+      document.getElementById('pub-ro-badge').hidden = false;
+      const needles = ['toggleCertStream', 'runDiscover', 'runVerify', 'runAI', 'claimNextBatch', 'releaseActiveBatch', 'saveSettings', 'doBulkImport'];
+      document.querySelectorAll('button[onclick]').forEach(b => {
+        const oc = b.getAttribute('onclick') || '';
+        if (needles.some(n => oc.includes(n))) {
+          b.disabled = true;
+          b.title = 'Nonaktif di mode publik (read-only)';
+        }
+      });
+    }
+  } catch (e) { /* strip stays hidden if status unavailable */ }
+}
+loadPublicStatus();
+setInterval(tickPubCountdown, 1000);
+tickPubCountdown();
 </script>
 </body>
 </html>
