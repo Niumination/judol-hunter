@@ -72,6 +72,12 @@ lewat SSH tunnel `ssh -L 8080:127.0.0.1:8080 user@vps`.
 - Jangan pakai `VPS-DEPLOY-KIT/ops/submission_queue.py` sebagai timer: gate-nya
   sengaja dinonaktifkan. Jam submit otoritatif ada di state Mac.
 
+> **Status 2026-12-06 (penutupan):** seluruh timer `judol-*` (agent-watch,
+> takedown-guard, pr-review, taildrop-checker, dan semua reminder) sudah
+> `disabled` dan `inactive`. Kredensial `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID`
+> dihapus dari `.env`; service `judol-hunter` di-restart tanpa env Telegram.
+> Jangan aktifkan timer kembali tanpa mengisi kredensial baru secara sadar.
+
 ## Tes & verifikasi
 
 ```bash

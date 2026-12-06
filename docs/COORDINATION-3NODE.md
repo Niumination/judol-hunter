@@ -346,4 +346,11 @@ Submit ditutup panitia **Min 6 Des 13.30 WIB**. Dashboard tim berhenti di
 Tidak ada submit baru setelah penutupan. Satu-satunya jalur skor yang mungkin
 tersisa adalah update seed yang sama bila dashboard masih menerimanya; jika
 tidak, hasil final dan pekerjaan VPS ditutup. Rincian ada di
-`docs/FINAL-2026-12-06.md`. **Status tugas: DONE / CLOSED.**
+`docs/FINAL-2026-12-06.md`.
+
+Laporan kualitas final tersedia di
+`docs/hackathon303/REPORT-KUALITAS-NIUMINATION.pdf` (SHA-256
+`79187ada…b49c3f0b`) beserta Markdown-nya; bagian publik ada di
+`https://judol.niumination.id`. Seluruh timer Telegram `judol-*` sudah
+dinonaktifkan, kredensial Telegram dihapus dari `.env`, dan service di-restart
+tanpa env Telegram. **Status tugas: DONE / CLOSED.**
