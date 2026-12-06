@@ -19,6 +19,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+_MUTED_DASH = '<span class="muted">-</span>'
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "arena303" / "data"
 PREP = DATA / "takedown-prep"
@@ -198,7 +200,7 @@ def _render_rows(data: dict) -> str:
             f"<td><span class='pill {'ok' if item.get('ref_id') else 'warn'}'>{_esc(_status(item.get('sent'), item.get('ref_id', '')))}</span>"
             f"<br/><span class='muted'>{_esc(item.get('ref_id', '') or 'no ref_id')}</span></td>"
             f"<td>{_esc(item.get('acked', ''))}</td>"
-            f"<td>{req or '<span class=\"muted\">-</span>'}</td>"
+            f"<td>{req or _MUTED_DASH}</td>"
             f"<td>{detail}</td>"
             "</tr>"
         )
