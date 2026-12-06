@@ -1,5 +1,10 @@
 # Paket kirim terakhir v2 — `above.idealhoki88core.site` (maksimal, terverifikasi per halaman)
 
+> **Status: SUDAH DISUBMIT operator** ke imphnen.dev (jatah kirim terpakai).
+> Capture hasil: `docs/hackathon303/RESULT-FINAL-SUBMISSION-2026-12-06.md`.
+> Submission ke-3: 0/13 terhitung, 12 item Ditahan, `LEGAL_CLAIM` Tidak
+> dihitung, konfirmasi 0,1. Skor sementara tim 9,1 · rank #273.
+
 Siap upload manual ke dashboard `imphnen.dev` sebagai **1 kali kirim terakhir**
 (Min 6 Des 2026 **23.59 WIB**). VPS tidak auto-submit. Tidak ada API key.
 

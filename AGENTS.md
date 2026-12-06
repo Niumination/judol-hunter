@@ -85,6 +85,13 @@ lewat SSH tunnel `ssh -L 8080:127.0.0.1:8080 user@vps`.
 > Tetap **manual only**; tidak ada auto-submit. Paket final baru
 > `docs/hackathon303/final-submission/`; update notice
 > `docs/hackathon303/COMMITTEE-FINAL-NOTICE-2026-12-06.md`.
+>
+> **Hasil submit final (capture dashboard):** operator sudah mengirim paket
+> final v2; jatah kirim terpakai. Submission ke-3: **0/13 terhitung**,
+> konfirmasi 0,1; 12 item **Ditahan** (audit), `LEGAL_CLAIM` **Tidak dihitung**
+> (lisensi/ToS/badge bukan bukti untuk situs judol ilegal). Skor sementara
+> tim **9,1**, rank **#273**, pengumuman ±14 Des. Kunci Netra dicabut.
+> Lihat `docs/hackathon303/RESULT-FINAL-SUBMISSION-2026-12-06.md`.
 
 ## Tes & verifikasi
 

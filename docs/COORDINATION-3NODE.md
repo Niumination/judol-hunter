@@ -347,6 +347,14 @@ mengirim manual. Paket final baru:
 `docs/hackathon303/REPORT-KUALITAS-NIUMINATION.pdf`.
 Notice: `docs/hackathon303/COMMITTEE-FINAL-NOTICE-2026-12-06.md`.
 
+**Hasil (capture operator sesudah submit):** jatah kirim terpakai; submission
+tim **3**, skor sementara **9,1**, peringkat **#273**. Submission ke-3 (paket
+final v2): **0/13 item terhitung**, kredit konfirmasi **0,1**; 12 item
+**Ditahan** menunggu audit; `LEGAL_CLAIM` **Tidak dihitung** — panitia:
+lisensi/ToS/badge 18+ bukan bukti untuk situs judol ilegal. Kunci Netra
+dicabut. Rincian: `docs/hackathon303/RESULT-FINAL-SUBMISSION-2026-12-06.md`;
+capture mentah: `docs/hackathon303/assets/dashboard-capture-2026-12-06.md`.
+
 ## 12. Penutupan 2026-12-06
 
 ### Snapshot sebelum update terakhir
@@ -369,4 +377,4 @@ Laporan kualitas final tersedia di
 `409f49cf…ccde`) beserta Markdown-nya; bagian publik ada di
 `https://judol.niumination.id`. Seluruh timer Telegram `judol-*` sudah
 dinonaktifkan, kredensial Telegram dihapus dari `.env`, dan service di-restart
-tanpa env Telegram. **Status tugas: VPS preparation DONE; final manual submit pending.**
+tanpa env Telegram. **Status tugas: DONE — final submission terkirim; menunggu audit panitia.**
