@@ -14,12 +14,21 @@ bukti per klaster yang siap disubmit manual ke panitia. Tidak ada login ke situs
 target, tidak ada transaksi, tidak ada eksploitasi, dan tidak ada takedown
 otomatis. Semua akses target bersifat *read-only*.
 
-Pada penutupan submit **6 Desember 2026 pukul 13.30 WIB**, tim mencatat
+Pada snapshot sementara **6 Desember 2026 pukul 13.30 WIB**, tim mencatat
 **2 submission, 2 klaster, skor sementara 9,1, dan peringkat #269** pada
 dashboard panitia. Skor itu terdiri dari **CL-00002 (`7sistersfoundation.pages.dev`)
 senilai 9 poin** dan **CL-01037 (`abong-…-business-vo.pages.dev`) senilai 0,1**.
 Kegagalan CL-01037 bukan pada klaster, melainkan pada gerbang gambar: seluruh
 halaman bukti yang disubmit tidak memuat screenshot, sehingga 10 item ditolak.
+
+**Update panitia terbaru (dashboard imphnen.dev, 6 Desember 2026):**
+“Kirim submisi terbaikmu. Ini submit terakhir. Kamu hanya punya 1 kali kirim,
+jadi gabungkan beberapa temuan atau olah jadi submisi terbaikmu. `claims.json`
+dan PDF harus baru (tidak boleh sama dengan yang pernah dikirim). Tidak ada API
+key. Batas: Min 6 Des 23.59 WIB. Sisa kirim: 1.” VPS tidak auto-submit; operator
+menyiapkan paket baru dan mengirim manual. Paket final dipilih karena **20 poin,
+klaster 28 host, 3 kelas independen, dan validator 10/10 PASS**; bukan file lama
+yang pernah disubmit.
 
 Yang tetap bisa diaudit sampai 14 Desember adalah bukti kerjanya: **49.348 URL**
 terpantau, **17.835 URL terverifikasi siap**, **8.322 root unik**, **319 klaster**
@@ -36,7 +45,7 @@ meminta akses ke VPS. Halaman utama, `/takedown`, `/api/stats`,
 **read-only**. Kontrol operator hanya ada di dashboard lokal; endpoint sensitif
 (`/api/settings`, `/api/export/all.csv`) diblokir di edge.
 
-Snapshot 6 Desember 2026 pukul 14.34 WIB:
+Snapshot 6 Desember 2026 pukul 15.12 WIB:
 
 | Metrik | Nilai |
 |---|---:|
@@ -47,15 +56,15 @@ Snapshot 6 Desember 2026 pukul 14.34 WIB:
 | Klaster (≥3 host) | 319 |
 | Klaster dengan ≥2 kelas independen | 283 |
 | Klaster dengan sinyal pembayaran | 25 |
-| Ukuran database | 100,21 MB |
-| Ruang disk bebas | 2,04 GB / 18,33 GB |
+| Ukuran database | 100,32 MB |
+| Ruang disk bebas | 1,64 GB / 18,33 GB |
 
-Panel menampilkan status submit yang sudah ditutup, bundle terakhir, dan status
-takedown. Tujuannya bukan pameran angka, melainkan *chain of custody*: setiap
+Panel memisahkan status operasional VPS, bundle terakhir, dan status takedown;
+dashboard panitia berisi update kirim terakhir yang terbaru. Tujuannya bukan pameran angka, melainkan *chain of custody*: setiap
 angka punya query, file, atau endpoint yang bisa dicek ulang.
 
 ![Panel publik Judol-Hunter](assets/webui.jpg)
-*Gambar 1 — Panel publik `judol.niumination.id`, status submit ditutup, dan ringkasan pipeline.*
+*Gambar 1 — Panel publik `judol.niumination.id`, status kirim terakhir dan ringkasan pipeline.*
 
 ![Halaman takedown](assets/takedown.jpg)
 *Gambar 2 — Halaman `/takedown`: 4 klaster siap, 14 draft, 1 ditandai terkirim, 0 ref_id nyata.*
@@ -126,7 +135,9 @@ Penyebab 0,1 bukan klaster, melainkan **gerbang gambar**: sepuluh item ditolak
 dengan alasan “halaman bukti tidak memuat screenshot atau gambar”. PDF yang
 disubmit adalah build lama tanpa gambar; dossier VPS yang diregenerasi sudah
 memuat screenshot 1280×800 di setiap halaman, tetapi tidak pernah menggantikan
-file yang sudah terlanjur disubmit dan submit sudah ditutup.
+file lama; karena panitia memberi sisa kirim 1 dengan `claims.json` dan PDF
+baru, VPS menyiapkan paket final terpisah tanpa mengklaim CL-01037 mendapat
+poin tambahan dari submission lama.
 
 ![Halaman target abong/KOMODO69](assets/abong.jpg)
 *Gambar 4 — Halaman target klaster abong (KOMODO69), 6 Desember 2026.*
@@ -142,7 +153,8 @@ Plafon CL-00002 dengan perbaikan sempurna adalah **13 poin** (8 item + 5
 konfirmasi); sisa yang bisa dipulihkan hanya `EVID_ACTIVE`, `EVID_BASIC`, dan
 `ADS_NETWORK`. CL-01037 secara teori bisa mencapai 20 poin jika PDF bergambar
 dan pemetaan halaman yang benar disubmit. Keduanya dicatat sebagai pelajaran
-audit, bukan sebagai submission baru: submit ditutup 6 Desember 13.30 WIB.
+audit; karena panitia memberi sisa kirim 1 dengan `claims.json` dan PDF baru,
+paket final dipilih terpisah dan tidak memakai file lama.
 
 ## 6. Kesiapan takedown
 

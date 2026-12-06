@@ -229,16 +229,24 @@ def build():
     s.append(Spacer(1, 2)); s.append(k); s.append(Spacer(1, 8))
 
     s.append(P(
-        "Pada penutupan submit <b>6 Desember 2026 pukul 13.30 WIB</b>, tim mencatat "
+        "Pada snapshot sementara <b>6 Desember 2026 pukul 13.30 WIB</b>, tim mencatat "
         "<b>2 submission, 2 klaster, skor sementara 9,1, dan peringkat #269</b>. Skor itu terdiri "
         "dari CL-00002 (7sistersfoundation.pages.dev) senilai <b>9 poin</b> dan CL-01037 "
         "(abong-…-business-vo.pages.dev) senilai <b>0,1</b>. Kegagalan CL-01037 bukan pada klaster, "
         "melainkan pada gerbang gambar: seluruh halaman bukti yang disubmit tidak memuat screenshot, "
         "sehingga 10 item ditolak."))
     s.append(P(
+        "<b>Update panitia terbaru (dashboard imphnen.dev, 6 Desember 2026):</b> “Kirim submisi terbaikmu. "
+        "Ini submit terakhir. Kamu hanya punya 1 kali kirim, jadi gabungkan beberapa temuan atau olah "
+        "jadi submisi terbaikmu. claims.json dan PDF harus baru (tidak boleh sama dengan yang pernah "
+        "dikirim). Tidak ada API key. Batas: Min 6 Des 23.59 WIB. Sisa kirim: 1.” VPS tidak auto-submit; "
+        "operator menyiapkan paket baru dan mengirim manual. Paket final dipilih karena <b>20 poin, "
+        "klaster 28 host, 3 kelas independen, dan validator 10/10 PASS</b>; bukan file lama yang pernah "
+        "disubmit."))
+    s.append(P(
         "Yang tetap bisa diaudit sampai 14 Desember adalah bukti kerjanya: pipeline, database, "
         "dossier, queue, arsip, dan panel publik. Laporan ini memisahkan secara eksplisit mana yang "
-        "benar-benar disubmit, mana yang diregenerasi setelah submit ditutup, dan mana yang tidak "
+        "benar-benar disubmit, mana yang diregenerasi setelah snapshot sementara, dan mana yang tidak "
         "pernah diklaim."))
 
     s.append(P("2 · Publik dan dapat diaudit — judol.niumination.id", h1))
@@ -247,7 +255,7 @@ def build():
         "ke VPS. Halaman utama, /takedown, /api/stats, /api/public-status, dan /api/takedown merespons "
         "HTTP 200 dan bersifat read-only. Kontrol operator hanya ada di dashboard lokal; endpoint "
         "sensitif seperti /api/settings dan /api/export/all.csv diblokir di edge. Snapshot angka pada "
-        "6 Desember 2026 pukul 14.34 WIB tercantum di tabel berikut."))
+        "6 Desember 2026 pukul 15.12 WIB tercantum di tabel berikut."))
     s.append(tbl([
         ["Metrik", "Nilai"],
         ["URL terpantau", "49.348"],
@@ -257,12 +265,12 @@ def build():
         ["Klaster (≥3 host)", "319"],
         ["Klaster dengan ≥2 kelas independen", "283"],
         ["Klaster dengan sinyal pembayaran", "25"],
-        ["Ukuran database", "100,21 MB"],
-        ["Ruang disk bebas", "2,04 GB / 18,33 GB"],
+        ["Ukuran database", "100,32 MB"],
+        ["Ruang disk bebas", "1,64 GB / 18,33 GB"],
     ], [11.0 * cm, 5.2 * cm], align_right={1}))
     s.append(Spacer(1, 8))
     s.append(KeepTogether([pic("webui.jpg"),
-                           P("Gambar 1 — Panel publik judol.niumination.id: status submit ditutup, "
+                           P("Gambar 1 — Panel publik judol.niumination.id: status kirim terakhir, "
                              "ringkasan pipeline, dan badge read-only.", caption)]))
     s.append(KeepTogether([pic("takedown.jpg"),
                            P("Gambar 2 — Halaman /takedown: 4 klaster siap, 14 draft, 1 ditandai "
@@ -326,8 +334,9 @@ def build():
         "Penyebab 0,1 bukan klaster, melainkan <b>gerbang gambar</b>: sepuluh item ditolak dengan "
         "alasan “halaman bukti tidak memuat screenshot atau gambar”. PDF yang disubmit adalah build "
         "lama tanpa gambar; dossier VPS yang diregenerasi sudah memuat screenshot 1280×800 di setiap "
-        "halaman, tetapi tidak pernah menggantikan file yang sudah terlanjur disubmit dan submit sudah "
-        "ditutup."))
+        "halaman, tetapi tidak pernah menggantikan file lama; karena panitia memberi sisa kirim 1 "
+        "dengan claims.json dan PDF baru, VPS menyiapkan paket final terpisah tanpa mengklaim CL-01037 "
+        "mendapat poin tambahan dari submission lama."))
     s.append(KeepTogether([pic("abong.jpg", 15.4 * cm),
                            P("Gambar 4 — Halaman target klaster abong (KOMODO69), 6 Desember 2026.",
                              caption)]))
@@ -343,8 +352,8 @@ def build():
         "Plafon CL-00002 dengan perbaikan sempurna adalah <b>13 poin</b> (8 item + 5 konfirmasi); "
         "sisa yang bisa dipulihkan hanya EVID_ACTIVE, EVID_BASIC, dan ADS_NETWORK. CL-01037 secara "
         "teori bisa mencapai 20 poin jika PDF bergambar dan pemetaan halaman yang benar disubmit. "
-        "Keduanya dicatat sebagai pelajaran audit, bukan sebagai submission baru: submit ditutup "
-        "6 Desember 13.30 WIB."))
+        "Keduanya dicatat sebagai pelajaran audit; karena panitia memberi sisa kirim 1 dengan "
+        "claims.json dan PDF baru, paket final dipilih terpisah dan tidak memakai file lama."))
 
     s.append(P("6 · Kesiapan takedown", h1))
     s.append(P(

@@ -414,8 +414,8 @@
       <div class="pub-grid">
         <div>
           <div class="kpi-label">STATUS SUBMIT</div>
-          <div class="kpi-val c-amber" id="pub-cd">DITUTUP</div>
-          <div class="kpi-sub">Min 6 Des · 13.30 WIB · audit s.d. 14 Des</div>
+          <div class="kpi-val c-amber" id="pub-cd">KIRIM TERAKHIR</div>
+          <div class="kpi-sub">Min 6 Des · 23.59 WIB · sisa kirim 1 · audit s.d. 14 Des</div>
         </div>
         <div>
           <div class="kpi-label">TERVERIFIKASI SIAP</div>
@@ -951,10 +951,10 @@ async function api(url, opts = {}) {
   return data;
 }
 
-// --- Live Countdown (Sab 5 Des 2026 00:00 WIB -> Min 6 Des 2026 13:30 WIB) ---
+// --- Live Countdown (Sab 5 Des 2026 00:00 WIB -> Min 6 Des 2026 23:59 WIB) ---
 function updateCountdown() {
   const startMs = Date.parse('2026-12-05T00:00:00+07:00');
-  const endMs   = Date.parse('2026-12-06T13:30:00+07:00');
+  const endMs   = Date.parse('2026-12-06T23:59:00+07:00');
   const now = Date.now();
   const label = document.getElementById('cd-label');
   const timer = document.getElementById('cd-timer');
@@ -966,7 +966,7 @@ function updateCountdown() {
     diff = startMs - now;
     dot.className = 'dot warn';
   } else if (now < endMs) {
-    label.textContent = 'LIVE! Sisa Waktu:';
+    label.textContent = 'Submit Terakhir:';
     diff = endMs - now;
     dot.className = 'dot on';
   } else {
@@ -1537,7 +1537,7 @@ async function copyWriteup() {
   } catch { toast('Tekan Ctrl/Cmd+A lalu Ctrl/Cmd+C pada kotak teks.'); }
 }
 // --- Public status strip (judol.niumination.id) ---
-let pubDeadlineMs = Date.parse('2026-12-06T13:30:00+07:00');
+let pubDeadlineMs = Date.parse('2026-12-06T23:59:00+07:00');
 function tickPubCountdown() {
   const el = document.getElementById('pub-cd');
   if (!el) return;

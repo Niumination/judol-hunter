@@ -6,7 +6,7 @@ operator sudah menyetujui **browser automation oleh OpenCode Mac**, tetapi
 hanya lewat gate koordinator di dokumen ini. Tidak ada submit liar.
 
 **Batas akhir:** 23:59 WIB hari ini. Target: seluruh unit yang lolos gate
-terkirim, terverifikasi, dan terekam sebelum 23:45 WIB; final audit 23:55 WIB.
+terkirim, terverifikasi, dan terekam sebelum committee close 23.59 WIB; final audit 23.55 + kirim terakhir manual selesai 23.59.
 
 **Prinsip:** akurasi > volume. Satu kesalahan submit lebih mahal daripada satu
 seed yang tidak jadi dikirim. Jika ragu, **berhenti dan tanya operator**.
@@ -184,13 +184,13 @@ yang lolos gate dan minimal 10 poin.
 | 01:06–07:00 | Ingest receipt tiap unit; rekonsiliasi | Submit berkala 5m30s; screenshot + receipt | Audit sampel |
 | 07:00–23:30 | Re-verify seed queue; ganti yang mati dengan backup; update bila perlu | Hanya submit backup/update; tetap cek jeda | Dokumentasi |
 | 23:30–23:45 | Final queue; pastikan 60 penuh atau alasan berhenti | Submit terakhir yang aman | Audit akhir |
-| 23:45 | **Stop submit baru** | Freeze; rekonsiliasi dashboard | — |
+| 23:45 | rekonsiliasi internal | no auto-submit; kirim terakhir manual harus siap | — |
 | 23:50 | Terima receipt terakhir | Update terakhir (jika ada) | — |
 | 23:55 | RUNLOG final + statistik | Screenshot final dashboard | Laporan audit |
-| 23:59 | Hard stop | Tutup browser; jangan submit lagi | — |
+| 23:59 | Committee close | Kirim terakhir harus selesai; jangan kirim lagi | — |
 
-Buffer wajib: jangan pernah submit baru setelah 23:45. Lebih baik kehilangan
-satu slot daripada submit setelah deadline.
+Internal safety + update panitia: no auto-submit; satu kirim terakhir
+manual hanya sampai 23:59 WIB; setelah close jangan kirim lagi.
 
 ---
 
@@ -326,15 +326,31 @@ Operasi dianggap selesai hanya jika:
   screenshot before/after, dan hash.
 - Dashboard menunjukkan jumlah submission yang sama dengan receipt `confirmed`
   (atau selisih dijelaskan di RUNLOG).
-- Tidak ada seed duplikat, tidak ada submission setelah 23:45, tidak ada
-  update melebihi 5 per seed.
+- Tidak ada seed duplikat, tidak ada submission setelah panitia close 23.59 WIB; satu kirim terakhir
+  baru tetap harus manual dan lolos validator; tidak ada update melebihi 5 per seed.
 - RUNLOG berisi: queue awal, unit yang di-skip beserta alasan, insiden,
   keputusan operator, dan statistik akhir.
 - `validate_submission.py` PASS untuk semua dossier yang dikirim.
 
+## 11b. Update panitia terbaru 2026-12-06 — kirim terakhir
+
+Dashboard `imphnen.dev` meminta **Kirim submisi terbaikmu**:
+**ini submit terakhir**, hanya **1 kali kirim**, boleh gabungkan beberapa
+temuan, **`claims.json` + PDF harus baru** tidak sama dengan yang pernah
+dikirim, **tidak ada API key**, batas **Min 6 Des 23.59 WIB**, `Sisa kirim: 1`.
+Koordinasi 3 mesin **tidak auto-submit**; hanya operator Mac/submitter yang
+mengirim manual. Paket final baru:
+`docs/hackathon303/final-submission/dossier.pdf` +
+`docs/hackathon303/final-submission/claims.json`, `validate_submission.py`
+10/10 PASS, checksum `SHA256SUMS`. Laporan kualitas terpisah:
+`docs/hackathon303/REPORT-KUALITAS-NIUMINATION.pdf`.
+Notice: `docs/hackathon303/COMMITTEE-FINAL-NOTICE-2026-12-06.md`.
+
 ## 12. Penutupan 2026-12-06
 
-Submit ditutup panitia **Min 6 Des 13.30 WIB**. Dashboard tim berhenti di
+### Snapshot sebelum update terakhir
+
+Snapshot sebelum update terakhir: pada **Min 6 Des 13.30 WIB**, dashboard tim berhenti di
 **2 submission, skor sementara 9,1, rank #269**:
 
 - `CL-00002` — `7sistersfoundation.pages.dev`: 4 poin item + 5 kredit
@@ -343,14 +359,13 @@ Submit ditutup panitia **Min 6 Des 13.30 WIB**. Dashboard tim berhenti di
   0 poin; semua item ditolak karena halaman bukti tidak memuat gambar; `0/5`
   update.
 
-Tidak ada submit baru setelah penutupan. Satu-satunya jalur skor yang mungkin
-tersisa adalah update seed yang sama bila dashboard masih menerimanya; jika
-tidak, hasil final dan pekerjaan VPS ditutup. Rincian ada di
+Update panitia terbaru menggantikan status “tidak ada submit baru” dengan
+**satu kirim terakhir** sampai Min 6 Des 23.59 WIB; tetap tidak ada auto-submit. Rincian ada di
 `docs/FINAL-2026-12-06.md`.
 
 Laporan kualitas final tersedia di
 `docs/hackathon303/REPORT-KUALITAS-NIUMINATION.pdf` (SHA-256
-`c0154b91…ad0954`) beserta Markdown-nya; bagian publik ada di
+`24c109e1…daf5ebd`) beserta Markdown-nya; bagian publik ada di
 `https://judol.niumination.id`. Seluruh timer Telegram `judol-*` sudah
 dinonaktifkan, kredensial Telegram dihapus dari `.env`, dan service di-restart
-tanpa env Telegram. **Status tugas: DONE / CLOSED.**
+tanpa env Telegram. **Status tugas: VPS preparation DONE; final manual submit pending.**

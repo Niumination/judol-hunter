@@ -1,0 +1,73 @@
+{
+  "submission_id": "SUB-0003",
+  "team": "Niumination",
+  "seed_domain": "above.idealhoki88core.site",
+  "category_claim": "judol",
+  "found_at": "2026-12-06T15:11:33+07:00",
+  "claims": [
+    {
+      "item_code": "EVID_ACTIVE",
+      "evidence_page": 1
+    },
+    {
+      "item_code": "EVID_KEYWORD",
+      "evidence_page": 1
+    },
+    {
+      "item_code": "EVID_FINGERPRINT",
+      "evidence_page": 2
+    },
+    {
+      "item_code": "KLASTER_3",
+      "evidence_page": 3
+    },
+    {
+      "item_code": "KLASTER_10",
+      "evidence_page": 3
+    },
+    {
+      "item_code": "KLASTER_SIG2",
+      "evidence_page": 3
+    },
+    {
+      "item_code": "KLASTER_SIG1",
+      "evidence_page": 3
+    },
+    {
+      "item_code": "LINK_ALT",
+      "evidence_page": 2
+    },
+    {
+      "item_code": "ADS_NETWORK",
+      "evidence_page": 4
+    },
+    {
+      "item_code": "ADS_AUDIT",
+      "evidence_page": 4
+    }
+  ],
+  "cluster_claim": [
+    "above.idealhoki88core.site",
+    "acc4d.net",
+    "akses-masuk-iwantogelhadir.pages.dev",
+    "ampuh.k4y4t0g3l.com",
+    "axes88.org",
+    "axes88b33.com",
+    "bandar-slot-gacor-renfe-ratugacor.pages.dev",
+    "bolagila.pro",
+    "daftar-storebet88.weebly.com",
+    "dewalive.com",
+    "embedinstagram.com",
+    "joker-51.weebly.com",
+    "joker-53.weebly.com",
+    "joker-68.weebly.com",
+    "kayatogelbbm.com"
+  ],
+  "tools_used": [
+    "judol-hunter",
+    "arena303"
+  ],
+  "ai_used": [
+    "deepseek/deepseek-v4.1-flash:uncensored via Netra (api.netraruntime.com)"
+  ]
+}
