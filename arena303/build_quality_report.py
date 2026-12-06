@@ -212,8 +212,8 @@ def build():
             f'<font size="7.4" color="#57606a">{label}</font>', kpi_style)
 
     k = Table(
-        [[kpi("49.260", "URL terpantau"), kpi("17.797", "terverifikasi siap"),
-          kpi("8.290", "root unik siap")],
+        [[kpi("49.348", "URL terpantau"), kpi("17.835", "terverifikasi siap"),
+          kpi("8.322", "root unik siap")],
          [kpi("319", "klaster ≥3 host"), kpi("283", "klaster ≥2 kelas"),
           kpi("25", "klaster sinyal bayar")]],
         colWidths=[5.4 * cm] * 3,
@@ -247,13 +247,13 @@ def build():
         "ke VPS. Halaman utama, /takedown, /api/stats, /api/public-status, dan /api/takedown merespons "
         "HTTP 200 dan bersifat read-only. Kontrol operator hanya ada di dashboard lokal; endpoint "
         "sensitif seperti /api/settings dan /api/export/all.csv diblokir di edge. Snapshot angka pada "
-        "6 Desember 2026 pukul 14.12 WIB tercantum di tabel berikut."))
+        "6 Desember 2026 pukul 14.34 WIB tercantum di tabel berikut."))
     s.append(tbl([
         ["Metrik", "Nilai"],
-        ["URL terpantau", "49.260"],
-        ["Terverifikasi siap dossier", "17.797"],
-        ["Root unik siap", "8.290"],
-        ["Kategori judol", "28.647"],
+        ["URL terpantau", "49.348"],
+        ["Terverifikasi siap dossier", "17.835"],
+        ["Root unik siap", "8.322"],
+        ["Kategori judol", "28.706"],
         ["Klaster (≥3 host)", "319"],
         ["Klaster dengan ≥2 kelas independen", "283"],
         ["Klaster dengan sinyal pembayaran", "25"],
@@ -362,14 +362,14 @@ def build():
         "dengan SHA256SUMS; arsip Wayback disimpan sebagai permalink eksternal.",
         "<b>Tanpa rahasia di repo.</b> .env, database, log, dan data runtime diabaikan git; panel publik "
         "tidak mengekspos kredensial.",
-        "<b>Repo sehat.</b> PR #6 sudah di-merge, main di 10b9350, 57 tes lulus, dan seluruh modul lolos "
+        "<b>Repo sehat.</b> PR #6 sudah di-merge (squash 699a281), 57 tes lulus, dan seluruh modul lolos "
         "compileall.",
     ]:
         s.append(P("• " + item))
 
     s.append(P("8 · Dampak", h1))
     s.append(P(
-        "Dari 49.260 URL yang terpantau, 17.797 sudah siap dossier dan 8.290 di antaranya adalah root "
+        "Dari 49.348 URL yang terpantau, 17.835 sudah siap dossier dan 8.322 di antaranya adalah root "
         "unik. Klaster yang memenuhi ambang bukti berjumlah 319; 283 punya minimal dua kelas independen "
         "dan 25 menunjukkan sinyal pembayaran. Pipeline yang sama menghasilkan 60 dossier prioritas dan "
         "queue 60 unit bernilai <b>993 poin</b> pada regenerasi pasca-submit (top 4: 20/20/20/20). "
@@ -448,7 +448,7 @@ def build():
         ".venv/bin/python arena303/validate_submission.py<br/>"
         ".venv/bin/python -m pytest -q", code_style))
     s.append(P(
-        "<b>Status repo:</b> main = 10b9350; PR #6 merged; 57 tes lulus; compileall bersih. Dokumen ini "
+        "<b>Status repo:</b> PR #6 sudah di-merge (squash 699a281); 57 tes lulus; compileall bersih. Dokumen ini "
         "dan PDF-nya adalah deliverables terpisah dari submission yang sudah dinilai."))
 
     doc.build(s)

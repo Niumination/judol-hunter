@@ -335,7 +335,7 @@ Operasi dianggap selesai hanya jika:
 ## 12. Penutupan 2026-12-06
 
 Submit ditutup panitia **Min 6 Des 13.30 WIB**. Dashboard tim berhenti di
-**2 submission, skor sementara 9,1, rank #266**:
+**2 submission, skor sementara 9,1, rank #269**:
 
 - `CL-00002` — `7sistersfoundation.pages.dev`: 4 poin item + 5 kredit
   konfirmasi = 9; `0/5` update.
@@ -350,7 +350,7 @@ tidak, hasil final dan pekerjaan VPS ditutup. Rincian ada di
 
 Laporan kualitas final tersedia di
 `docs/hackathon303/REPORT-KUALITAS-NIUMINATION.pdf` (SHA-256
-`79187ada…b49c3f0b`) beserta Markdown-nya; bagian publik ada di
+`c0154b91…ad0954`) beserta Markdown-nya; bagian publik ada di
 `https://judol.niumination.id`. Seluruh timer Telegram `judol-*` sudah
 dinonaktifkan, kredensial Telegram dihapus dari `.env`, dan service di-restart
 tanpa env Telegram. **Status tugas: DONE / CLOSED.**

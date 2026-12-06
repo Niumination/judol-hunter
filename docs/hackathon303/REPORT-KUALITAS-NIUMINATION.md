@@ -21,8 +21,8 @@ senilai 9 poin** dan **CL-01037 (`abong-…-business-vo.pages.dev`) senilai 0,1*
 Kegagalan CL-01037 bukan pada klaster, melainkan pada gerbang gambar: seluruh
 halaman bukti yang disubmit tidak memuat screenshot, sehingga 10 item ditolak.
 
-Yang tetap bisa diaudit sampai 14 Desember adalah bukti kerjanya: **49.260 URL**
-terpantau, **17.797 URL terverifikasi siap**, **8.290 root unik**, **319 klaster**
+Yang tetap bisa diaudit sampai 14 Desember adalah bukti kerjanya: **49.348 URL**
+terpantau, **17.835 URL terverifikasi siap**, **8.322 root unik**, **319 klaster**
 dengan minimal 3 host, **283 klaster** dengan minimal 2 kelas sinyal independen,
 dan **25 klaster** dengan sinyal pembayaran. Seluruh angka di laporan ini dapat
 direproduksi dari database, dossier, arsip, dan endpoint publik di
@@ -36,14 +36,14 @@ meminta akses ke VPS. Halaman utama, `/takedown`, `/api/stats`,
 **read-only**. Kontrol operator hanya ada di dashboard lokal; endpoint sensitif
 (`/api/settings`, `/api/export/all.csv`) diblokir di edge.
 
-Snapshot 6 Desember 2026 pukul 14.12 WIB:
+Snapshot 6 Desember 2026 pukul 14.34 WIB:
 
 | Metrik | Nilai |
 |---|---:|
-| URL terpantau | 49.260 |
-| Terverifikasi siap dossier | 17.797 |
-| Root unik siap | 8.290 |
-| Kategori `judol` | 28.647 |
+| URL terpantau | 49.348 |
+| Terverifikasi siap dossier | 17.835 |
+| Root unik siap | 8.322 |
+| Kategori `judol` | 28.706 |
 | Klaster (≥3 host) | 319 |
 | Klaster dengan ≥2 kelas independen | 283 |
 | Klaster dengan sinyal pembayaran | 25 |
@@ -162,12 +162,12 @@ tidak ada tiket yang dikarang.
   disimpan sebagai permalink eksternal.
 - **Tanpa rahasia di repo.** `.env`, database, log, dan data runtime diabaikan
   git; panel publik tidak mengekspos kredensial.
-- **Repo sehat.** PR #6 sudah di-merge, `main` di `10b9350`, **57 tes lulus**,
+- **Repo sehat.** PR #6 sudah di-merge (squash `699a281`), **57 tes lulus**,
   dan seluruh modul lolos `compileall`.
 
 ## 8. Dampak
 
-Dari 49.260 URL yang terpantau, 17.797 sudah siap dossier dan 8.290 di antaranya
+Dari 49.348 URL yang terpantau, 17.835 sudah siap dossier dan 8.322 di antaranya
 adalah root unik. Klaster yang memenuhi ambang bukti berjumlah 319; 283 punya
 minimal dua kelas independen dan 25 menunjukkan sinyal pembayaran. Pipeline yang
 sama menghasilkan 60 dossier prioritas dan queue 60 unit bernilai **993 poin**
@@ -247,6 +247,6 @@ curl -s https://judol.niumination.id/api/takedown
 .venv/bin/python -m pytest -q
 ```
 
-**Status repo:** `main` = `10b9350`; PR #6 merged; 57 tes lulus; `compileall`
-bersih. Dokumen ini dan PDF-nya adalah deliverables terpisah dari submission
-yang sudah dinilai.
+**Status repo:** PR #6 sudah di-merge (squash `699a281`); 57 tes lulus;
+`compileall` bersih. Dokumen ini dan PDF-nya adalah deliverables terpisah dari
+submission yang sudah dinilai.
